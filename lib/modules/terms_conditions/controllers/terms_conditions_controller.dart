@@ -1,33 +1,46 @@
 import 'package:get/get.dart';
 
+import '../../help_content/services/help_content_service.dart';
 import '../models/terms_section_model.dart';
 
 class TermsConditionsController extends GetxController {
-  final TermsSectionModel section = const TermsSectionModel(
-    title: 'Contents',
-    content:
-        'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do '
-        'eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut '
-        'enim ad minim veniam, quis nostrud exercitation ullamco laboris '
-        'nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in '
-        'reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla '
-        'pariatur. Excepteur sint occaecat cupidatat non proident, sunt in '
-        'culpa qui officia deserunt mollit anim id est laborum.\n\n'
-        'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do '
-        'eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut '
-        'enim ad minim veniam, quis nostrud exercitation ullamco laboris '
-        'nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in '
-        'reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla '
-        'pariatur. Excepteur sint occaecat cupidatat non proident, sunt in '
-        'culpa qui officia deserunt mollit anim id est laborum.\n\n'
-        'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do '
-        'eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut '
-        'enim ad minim veniam, quis nostrud exercitation ullamco laboris '
-        'nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in '
-        'reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla '
-        'pariatur. Excepteur sint occaecat cupidatat non proident, sunt in '
-        'culpa qui officia deserunt mollit anim id est laborum.',
-  );
+  TermsConditionsController({this._service});
 
-  List<String> get paragraphs => section.content.split('\n\n');
+  final HelpContentService? _service;
+  HelpContentService get service => _service ?? Get.find<HelpContentService>();
+
+  TermsSectionModel section =
+      const TermsSectionModel(title: 'Terms of Service', content: '');
+  bool isLoading = false;
+
+  List<String> get paragraphs => section.content
+      .split('\n\n')
+      .where((paragraph) => paragraph.trim().isNotEmpty)
+      .toList();
+
+  @override
+  void onInit() {
+    super.onInit();
+    fetchTerms();
+  }
+
+  Future<void> fetchTerms() async {
+    isLoading = true;
+    update();
+    try {
+      final response = await service.getTerms();
+      section = _sectionFromData(response.data, fallbackTitle: 'Terms of Service');
+    } finally {
+      isLoading = false;
+      update();
+    }
+  }
+
+  TermsSectionModel _sectionFromData(dynamic data, {required String fallbackTitle}) {
+    final map = data is Map ? data : const <String, dynamic>{};
+    return TermsSectionModel(
+      title: (map['title'] ?? fallbackTitle).toString(),
+      content: (map['body'] ?? map['content'] ?? '').toString(),
+    );
+  }
 }

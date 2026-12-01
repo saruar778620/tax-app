@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../routes/app_routes.dart';
+import '../../documents/controllers/documents_controller.dart';
 import '../controllers/fax_controller.dart';
 
 class SelectFaxDocumentView extends StatelessWidget {
@@ -13,6 +14,7 @@ class SelectFaxDocumentView extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<FaxController>(
       builder: (controller) {
+        final documents = Get.find<DocumentsController>().documents;
         return Scaffold(
           body: Stack(
             children: [
@@ -93,12 +95,17 @@ class SelectFaxDocumentView extends StatelessWidget {
                     Expanded(
                       child: ListView.separated(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
-                        itemCount: 6,
+                        itemCount: documents.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (_, index) {
-                          final selected = controller.selectedDocIndex == index;
+                          final document = documents[index];
+                          final selected = controller.selectedDocumentId == document.id;
                           return InkWell(
-                            onTap: () => controller.selectDoc(index),
+                            onTap: () => controller.selectDocument(
+                              document.id,
+                              document.title,
+                              index,
+                            ),
                             borderRadius: BorderRadius.circular(18),
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
@@ -111,13 +118,13 @@ class SelectFaxDocumentView extends StatelessWidget {
                                 children: [
                                   Image.asset(AppAssets.pdfIcon, width: 32, height: 32),
                                   const SizedBox(width: 12),
-                                  const Expanded(
+                                  Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text('Salary_Certificate.pdf', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                                        SizedBox(height: 2),
-                                        Text('12:01 AM • May 10, 2024', style: TextStyle(fontSize: 11, color: AppColors.grey)),
+                                        Text(document.title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                                        const SizedBox(height: 2),
+                                        Text(document.timestamp, style: const TextStyle(fontSize: 11, color: AppColors.grey)),
                                       ],
                                     ),
                                   ),
@@ -139,7 +146,16 @@ class SelectFaxDocumentView extends StatelessWidget {
                         width: double.infinity,
                         height: 50,
                         child: ElevatedButton(
-                          onPressed: () => Get.toNamed(AppRoutes.previewEdit, arguments: AppRoutes.addFaxDetails),
+                          onPressed: documents.isEmpty || controller.selectedDocumentId.isEmpty
+                              ? null
+                              : () => Get.toNamed(
+                                    AppRoutes.previewEdit,
+                                    arguments: {
+                                      'documentId': controller.selectedDocumentId,
+                                      'documentName': controller.selectedDocumentName,
+                                      'nextRoute': AppRoutes.addFaxDetails,
+                                    },
+                                  ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: AppColors.white,

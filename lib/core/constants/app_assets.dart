@@ -24,7 +24,6 @@ class AppAssets {
   static const taxResource2 = '$imagePath/tax_resource_2.png';
   static const okPic = '$imagePath/ok_pic.png';
 
-  // Tax Services assets
   static const irsLogo = '$imagePath/tax_services/isr_logo.png';
   static const idmeLogo = '$imagePath/tax_services/idme_logo.png';
   static const irsMap = '$imagePath/tax_services/irs_map.png';
@@ -32,18 +31,15 @@ class AppAssets {
   static const irsOffice2 = '$imagePath/tax_services/irs_office_2.png';
   static const irsOfficeHero = '$imagePath/tax_services/irs_office_hero.png';
 
-  // Documents assets
   static const faxBannerDiamond = '$imagePath/documents/fax_banner_diamond.png';
   static const pdfIcon = '$imagePath/documents/pdf_icon.png';
   static const folder3dIcon = '$imagePath/documents/folder_3d_icon.png';
   static const uploadSuccess3d = '$imagePath/documents/upload_success_3d.png';
   static const delete3dIcon = '$imagePath/documents/delete_3d_icon.png';
 
-  // Fax assets
   static const faxSendHero = '$imagePath/fax/fax_send_hero.png';
   static const faxSendingHero = '$imagePath/fax/fax_sending_hero.png';
 
-  // Articles assets
   static const articleHero = '$imagePath/articles/article_hero.png';
   static const articleThumb = '$imagePath/articles/article_thumb.png';
 }

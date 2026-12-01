@@ -10,6 +10,8 @@ class FaxHistoryItem {
     required this.faxNumber,
     required this.pages,
     required this.confirmationId,
+    this.documentId = '',
+    this.note = '',
   });
 
   final String id;
@@ -20,4 +22,46 @@ class FaxHistoryItem {
   final String faxNumber;
   final int pages;
   final String confirmationId;
+  final String documentId;
+  final String note;
+
+  factory FaxHistoryItem.fromJson(Map<String, dynamic> json) {
+    final document = json['document'];
+    final documentMap = document is Map
+        ? Map<String, dynamic>.from(document)
+        : const <String, dynamic>{};
+    return FaxHistoryItem(
+      id: (json['id'] ?? json['_id'] ?? '').toString(),
+      title: (json['documentName'] ??
+              documentMap['name'] ??
+              documentMap['filename'] ??
+              'Document')
+          .toString(),
+      recipient: (json['recipientName'] ?? json['recipient'] ?? '').toString(),
+      timeAgo: (json['sentAt'] ??
+              json['createdAt'] ??
+              json['updatedAt'] ??
+              '')
+          .toString(),
+      status: _statusFromJson(json['status']),
+      faxNumber: (json['faxNumber'] ?? '').toString(),
+      pages: _toInt(json['pages'] ?? json['pageCount']),
+      confirmationId:
+          (json['confirmationId'] ?? json['providerRef'] ?? '').toString(),
+      documentId: (json['documentId'] ?? documentMap['id'] ?? '').toString(),
+      note: (json['note'] ?? '').toString(),
+    );
+  }
+
+  static FaxStatus _statusFromJson(dynamic value) {
+    return switch (value.toString().toLowerCase()) {
+      'delivered' => FaxStatus.delivered,
+      'failed' => FaxStatus.failed,
+      _ => FaxStatus.sending,
+    };
+  }
+
+  static int _toInt(dynamic value) => value is int
+      ? value
+      : int.tryParse(value?.toString() ?? '') ?? 0;
 }

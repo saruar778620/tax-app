@@ -5,9 +5,9 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_logo.dart';
 import '../controllers/ai_chat_conversation_controller.dart';
-import '../models/chat_message_model.dart';
 import '../widgets/chat_input_card.dart';
 import '../widgets/chat_message_bubbles.dart';
+import '../widgets/conversation_status_view.dart';
 
 class AiChatConversationView extends StatelessWidget {
   const AiChatConversationView({super.key});
@@ -27,9 +27,16 @@ class AiChatConversationView extends StatelessWidget {
                   children: [
                     _buildHeader(controller),
                     Expanded(
-                      child: controller.messages.isEmpty
-                          ? _buildEmptyState(controller)
-                          : _buildMessageList(controller.messages),
+                      child: controller.isLoadingConversation
+                          ? const Center(child: CircularProgressIndicator())
+                          : controller.loadError != null
+                              ? ConversationStatusView(
+                                  message: controller.loadError!,
+                                  onRetry: controller.fetchConversation,
+                                )
+                              : controller.messages.isEmpty
+                                  ? _buildEmptyState(controller)
+                                  : _buildMessageList(controller),
                     ),
                     if (controller.messages.isEmpty)
                       _buildSuggestionChips(controller),
@@ -37,6 +44,7 @@ class AiChatConversationView extends StatelessWidget {
                       controller: controller.messageController,
                       onSend: controller.sendMessage,
                       onCreditsTap: controller.showOutOfCreditsDialog,
+                      isSending: controller.isSending,
                     ),
                   ],
                 ),
@@ -128,16 +136,18 @@ class AiChatConversationView extends StatelessWidget {
     );
   }
 
-  Widget _buildMessageList(List<ChatMessageModel> messages) {
-    return ListView.separated(
+  Widget _buildMessageList(AiChatConversationController controller) {
+    return ListView.builder(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-      itemCount: messages.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 14),
+      itemCount: controller.messages.length,
       itemBuilder: (_, index) {
-        final msg = messages[index];
-        return msg.isUser
-            ? UserChatBubble(message: msg)
-            : AiChatBubble(message: msg);
+        final message = controller.messages[index];
+        if (message.isUser) return UserChatBubble(message: message);
+        return AiChatBubble(
+          message: message,
+          onFeedback: (value) => controller.sendFeedback(message, value),
+          onRetry: () => controller.retryMessage(message),
+        );
       },
     );
   }

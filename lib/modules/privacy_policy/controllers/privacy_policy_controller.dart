@@ -1,33 +1,44 @@
 import 'package:get/get.dart';
 
+import '../../help_content/services/help_content_service.dart';
 import '../models/privacy_policy_model.dart';
 
 class PrivacyPolicyController extends GetxController {
-  final PrivacyPolicyModel section = const PrivacyPolicyModel(
-    title: 'Contents',
-    content:
-        'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do '
-        'eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut '
-        'enim ad minim veniam, quis nostrud exercitation ullamco laboris '
-        'nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in '
-        'reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla '
-        'pariatur. Excepteur sint occaecat cupidatat non proident, sunt in '
-        'culpa qui officia deserunt mollit anim id est laborum.\n\n'
-        'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do '
-        'eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut '
-        'enim ad minim veniam, quis nostrud exercitation ullamco laboris '
-        'nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in '
-        'reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla '
-        'pariatur. Excepteur sint occaecat cupidatat non proident, sunt in '
-        'culpa qui officia deserunt mollit anim id est laborum.\n\n'
-        'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do '
-        'eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut '
-        'enim ad minim veniam, quis nostrud exercitation ullamco laboris '
-        'nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in '
-        'reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla '
-        'pariatur. Excepteur sint occaecat cupidatat non proident, sunt in '
-        'culpa qui officia deserunt mollit anim id est laborum.',
-  );
+  PrivacyPolicyController({this._service});
 
-  List<String> get paragraphs => section.content.split('\n\n');
+  final HelpContentService? _service;
+  HelpContentService get service => _service ?? Get.find<HelpContentService>();
+
+  PrivacyPolicyModel section =
+      const PrivacyPolicyModel(title: 'Privacy Policy', content: '');
+  bool isLoading = false;
+
+  List<String> get paragraphs => section.content
+      .split('\n\n')
+      .where((paragraph) => paragraph.trim().isNotEmpty)
+      .toList();
+
+  @override
+  void onInit() {
+    super.onInit();
+    fetchPrivacy();
+  }
+
+  Future<void> fetchPrivacy() async {
+    isLoading = true;
+    update();
+    try {
+      final response = await service.getPrivacy();
+      final map = response.data is Map
+          ? Map<String, dynamic>.from(response.data as Map)
+          : const <String, dynamic>{};
+      section = PrivacyPolicyModel(
+        title: (map['title'] ?? 'Privacy Policy').toString(),
+        content: (map['body'] ?? map['content'] ?? '').toString(),
+      );
+    } finally {
+      isLoading = false;
+      update();
+    }
+  }
 }

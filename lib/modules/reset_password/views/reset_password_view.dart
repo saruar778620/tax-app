@@ -78,16 +78,18 @@ class _ResetPasswordViewState extends State<ResetPasswordView> {
                                     'Enter your new password and make sure you remember it',
                               ),
                               const SizedBox(height: 26),
-                              AppTextField(
-                                label: 'Password',
-                                hint: '••••••••',
-                                controller: _currentPasswordController,
-                                obscureText: !model.isCurrentPasswordVisible,
-                                onVisibilityPressed:
-                                    controller.toggleCurrentPasswordVisibility,
-                                textInputAction: TextInputAction.next,
-                              ),
-                              const SizedBox(height: 16),
+                              if (!controller.isRecoveryMode) ...[
+                                AppTextField(
+                                  label: 'Current Password',
+                                  hint: '••••••••',
+                                  controller: _currentPasswordController,
+                                  obscureText: !model.isCurrentPasswordVisible,
+                                  onVisibilityPressed:
+                                      controller.toggleCurrentPasswordVisibility,
+                                  textInputAction: TextInputAction.next,
+                                ),
+                                const SizedBox(height: 16),
+                              ],
                               AppTextField(
                                 label: 'New Password',
                                 hint: '••••••••',
@@ -109,9 +111,13 @@ class _ResetPasswordViewState extends State<ResetPasswordView> {
                               ),
                               const SizedBox(height: 26),
                               PrimaryButton(
-                                label: 'Save Changes',
+                                label: controller.isLoading
+                                    ? 'Saving...'
+                                    : controller.isRecoveryMode
+                                        ? 'Reset Password'
+                                        : 'Save Changes',
                                 height: 52,
-                                onPressed: _submit,
+                                onPressed: controller.isLoading ? () {} : _submit,
                               ),
                               const SizedBox(height: 20),
                             ],

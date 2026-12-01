@@ -65,9 +65,9 @@ class _VerificationCodeViewState extends State<VerificationCodeView> {
                               SizedBox(height: constraints.maxHeight * 0.045),
                               AccountRecoveryHeading(
                                 eyebrow: 'ACCOUNT RECOVERY',
-                                title: 'Email Sent!',
+                                title: 'Reset your password',
                                 subtitle:
-                                    'A magic code to sign in was sent to ${controller.state.email}',
+                                    'Enter your email to receive a password recovery code.',
                               ),
                               const SizedBox(height: 28),
                               AppTextField(
@@ -85,10 +85,13 @@ class _VerificationCodeViewState extends State<VerificationCodeView> {
                               ),
                               const SizedBox(height: 24),
                               PrimaryButton(
-                                label: 'Send Code',
+                                label: controller.state.isSending
+                                    ? 'Sending...'
+                                    : 'Send Code',
                                 height: 52,
-                                onPressed: () =>
-                                    controller.sendCode(_emailController.text),
+                                onPressed: controller.state.isSending
+                                    ? () {}
+                                    : () => controller.sendCode(_emailController.text),
                               ),
                               const SizedBox(height: 20),
                             ],

@@ -34,7 +34,9 @@ class AiChatView extends StatelessWidget {
                       _buildCheckbox(controller),
                       const SizedBox(height: 20),
                       PrimaryButton(
-                        label: 'Start Chatting',
+                        label: controller.isSubmitting
+                            ? 'Please wait...'
+                            : 'Start Chatting',
                         onPressed: controller.startChatting,
                       ),
                       const SizedBox(height: 14),

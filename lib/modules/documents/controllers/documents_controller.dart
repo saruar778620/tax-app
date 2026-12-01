@@ -1,118 +1,114 @@
 import 'package:get/get.dart';
 
-import '../../../core/constants/app_assets.dart';
-import '../../../core/utils/app_snackbar.dart';
-import '../../../routes/app_routes.dart';
+import '../models/document_category_model.dart';
 import '../models/document_item_model.dart';
-import '../widgets/documents_bottom_sheets.dart';
+import '../services/documents_service.dart';
+import 'documents_api_actions_mixin.dart';
+import 'documents_file_actions_mixin.dart';
 
-class DocumentsController extends GetxController {
-  int selectedTabIndex = 0; // 0 = My Documents, 1 = IRS Forms
+class DocumentsController extends GetxController
+    with DocumentsApiActionsMixin, DocumentsFileActionsMixin {
+  @override
+  final DocumentsService service = Get.find<DocumentsService>();
 
-  List<DocumentItemModel> documents = [
-    const DocumentItemModel(
-      id: '1',
-      title: 'Salary_Certificate.pdf',
-      timestamp: '12:01 AM • May 10, 2024',
-      isIrsForm: false,
-    ),
-    const DocumentItemModel(
-      id: '2',
-      title: 'Salary_Certificate.pdf',
-      timestamp: '12:01 AM • May 10, 2024',
-      isIrsForm: false,
-    ),
-    const DocumentItemModel(
-      id: '3',
-      title: 'Salary_Certificate.pdf',
-      timestamp: '12:01 AM • May 10, 2024',
-      isIrsForm: false,
-    ),
-  ];
+  int selectedTabIndex = 0;
+  bool isLoading = false;
+  bool isCategoriesLoading = false;
+  String? errorMessage;
+  String? categoriesError;
+  String? selectedCategory;
+  String searchQuery = '';
+  List<DocumentItemModel> documents = [];
+  List<DocumentCategoryModel> categories = [];
 
-  List<DocumentItemModel> get filteredDocuments {
-    final showIrs = selectedTabIndex == 1;
-    return documents.where((doc) => doc.isIrsForm == showIrs).toList();
+  @override
+  List<DocumentCategoryModel> get availableCategories => categories;
+
+  List<DocumentItemModel> get filteredDocuments =>
+      selectedTabIndex == 0 ? documents : [];
+
+  @override
+  String? get activeCategory => selectedCategory;
+
+  @override
+  Future<void> reloadDocuments() =>
+      fetchDocuments(category: selectedCategory, search: searchQuery);
+
+  @override
+  Future<void> reloadCategories() => fetchCategories();
+
+  @override
+  void onInit() {
+    super.onInit();
+    fetchCategories();
+    fetchDocuments();
+  }
+
+  Future<void> fetchCategories() async {
+    isCategoriesLoading = true;
+    categoriesError = null;
+    update();
+    try {
+      final response = await service.getCategories();
+      categories = _readList(response.data)
+          .whereType<Map>()
+          .map((item) => DocumentCategoryModel.fromJson(
+                Map<String, dynamic>.from(item),
+              ))
+          .toList();
+    } catch (error) {
+      categoriesError = error.toString();
+    } finally {
+      isCategoriesLoading = false;
+      update();
+    }
+  }
+
+  Future<void> fetchDocuments({String? category, String? search}) async {
+    selectedCategory = category;
+    searchQuery = search ?? '';
+    isLoading = true;
+    errorMessage = null;
+    update();
+    try {
+      final response = await service.getDocuments(
+        category: category,
+        search: search,
+      );
+      documents = _readList(response.data)
+          .whereType<Map>()
+          .map((item) => DocumentItemModel.fromJson(
+                Map<String, dynamic>.from(item),
+              ))
+          .where((item) => item.id.isNotEmpty)
+          .toList();
+    } catch (error) {
+      errorMessage = error.toString();
+    } finally {
+      isLoading = false;
+      update();
+    }
+  }
+
+  List<dynamic> _readList(dynamic data) {
+    if (data is List) return data;
+    if (data is Map) {
+      final items = data['items'] ?? data['documents'] ?? data['categories'];
+      if (items is List) return items;
+    }
+    return [];
   }
 
   void selectTab(int index) {
     if (selectedTabIndex == index) return;
     selectedTabIndex = index;
+    if (index == 0) fetchDocuments();
     update();
   }
 
-  void uploadSampleDocument() {
-    final isIrs = selectedTabIndex == 1;
-    documents = [
-      ...documents,
-      DocumentItemModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        title: isIrs ? 'Form_1040.pdf' : 'Salary_Certificate.pdf',
-        timestamp: '12:01 AM • May 10, 2024',
-        isIrsForm: isIrs,
-      ),
-    ];
-    update();
-    AppSnackbar.showSuccess(
-      title: 'Documents',
-      message: 'Document uploaded successfully.',
-    );
-  }
-
-  void sendFax() {
-    Get.toNamed(AppRoutes.sendFax);
-  }
-
-  void openDocumentMenu(DocumentItemModel doc) {
-    openDeleteSheet(doc);
-  }
-
-  void openUploadSheet() {
-    Get.bottomSheet(
-      UploadDocumentSheet(
-        onUpload: () {
-          Get.back();
-          uploadSampleDocument();
-          openUploadSuccessSheet();
-        },
-      ),
-      isScrollControlled: true,
-    );
-  }
-
-  void openUploadSuccessSheet() {
-    Get.bottomSheet(
-      DocumentsStatusSheet(
-        imageAsset: AppAssets.uploadSuccess3d,
-        title: 'Upload Successful!',
-        subtitle: 'Your Document has been uploaded successfully',
-        primaryLabel: 'Upload Another',
-        onPrimaryTap: () {
-          Get.back();
-          openUploadSheet();
-        },
-      ),
-    );
-  }
-
-  void openDeleteSheet(DocumentItemModel doc) {
-    Get.bottomSheet(
-      DocumentsStatusSheet(
-        imageAsset: AppAssets.delete3dIcon,
-        title: 'Delete Documents',
-        subtitle:
-            'Are you sure you want to delete this document? This action cannot be undone.',
-        primaryLabel: 'Delete',
-        onPrimaryTap: () {
-          documents = documents.where((e) => e.id != doc.id).toList();
-          update();
-          Get.back();
-          AppSnackbar.showError(
-            title: 'Deleted',
-            message: '${doc.title} removed.',
-          );
-        },
-      ),
-    );
-  }
+  void selectCategory(String category) => fetchDocuments(category: category);
+  void sendFax() => Get.toNamed('/fax/send');
+  void openUploadSheet() => showUploadSheet();
+  void openDeleteSheet(DocumentItemModel doc) => confirmDelete(doc);
+  void openDocumentMenu(DocumentItemModel doc) => showDocumentActions(doc);
 }

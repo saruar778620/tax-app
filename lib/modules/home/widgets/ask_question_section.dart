@@ -121,27 +121,19 @@ class AskQuestionSection extends StatelessWidget {
   }
 
   Widget _buildSuggestionRow() {
+    if (suggestions.isEmpty) return const SizedBox.shrink();
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-        _SuggestionPill(
-          icon: '🔍',
-          text: suggestions[0],
-          onTap: () => onSuggestionTap(suggestions[0]),
-        ),
-        const SizedBox(width: 8),
-        _SuggestionPill(
-          icon: '✨',
-          text: suggestions[1],
-          onTap: () => onSuggestionTap(suggestions[1]),
-        ),
-        const SizedBox(width: 8),
-        const CircleAvatar(
-          radius: 18,
-          backgroundColor: AppColors.darkBanner,
-          child: Icon(Icons.more_horiz, color: AppColors.white, size: 18),
-        ),
+          for (int index = 0; index < suggestions.length; index++) ...[
+            _SuggestionPill(
+              icon: index == 0 ? '🔍' : '✨',
+              text: suggestions[index],
+              onTap: () => onSuggestionTap(suggestions[index]),
+            ),
+            if (index < suggestions.length - 1) const SizedBox(width: 8),
+          ],
         ],
       ),
     );

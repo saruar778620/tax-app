@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../controllers/chat_history_controller.dart';
-import '../widgets/chat_history_card.dart';
+import '../widgets/chat_history_content.dart';
 
 class ChatHistoryView extends StatelessWidget {
   const ChatHistoryView({super.key});
@@ -13,7 +13,6 @@ class ChatHistoryView extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<ChatHistoryController>(
       builder: (controller) {
-        final items = controller.filteredItems;
         return Scaffold(
           body: Stack(
             children: [
@@ -28,20 +27,7 @@ class ChatHistoryView extends StatelessWidget {
                     _buildFilterChips(controller),
                     const SizedBox(height: 12),
                     Expanded(
-                      child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                        itemCount: items.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (_, index) {
-                          final item = items[index];
-                          return ChatHistoryCard(
-                            item: item,
-                            onTap: () => controller.openConversation(item),
-                            onDeleteSwipe: () =>
-                                controller.confirmDeleteItem(item),
-                          );
-                        },
-                      ),
+                      child: ChatHistoryContent(controller: controller),
                     ),
                     _buildDeleteOlderButton(controller),
                   ],

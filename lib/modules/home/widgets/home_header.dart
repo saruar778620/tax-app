@@ -10,10 +10,12 @@ class HomeHeader extends StatelessWidget {
     super.key,
     required this.userName,
     required this.notificationCount,
+    this.greetingText = 'Welcome back 🙌',
   });
 
   final String userName;
   final int notificationCount;
+  final String greetingText;
 
   @override
   Widget build(BuildContext context) {
@@ -29,9 +31,9 @@ class HomeHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Welcome back 🙌',
-                style: TextStyle(
+              Text(
+                greetingText,
+                style: const TextStyle(
                   fontSize: 12,
                   color: AppColors.grey,
                   fontWeight: FontWeight.w500,

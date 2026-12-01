@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../routes/app_routes.dart';
 import '../controllers/fax_controller.dart';
 import '../models/fax_models.dart';
+import '../widgets/fax_status_icon.dart';
 
 class FaxHistoryView extends StatelessWidget {
   const FaxHistoryView({super.key});
@@ -109,12 +110,7 @@ class FaxHistoryView extends StatelessWidget {
         decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(18)),
         child: Row(
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
-              child: Icon(Icons.print_outlined, size: 19, color: fg),
-            ),
+            FaxStatusIcon(status: item.status),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

@@ -1,11 +1,15 @@
 import 'package:get/get.dart';
 
+import '../../../core/network/api_exceptions.dart';
+import '../../../core/services/auth_service.dart';
+import '../../../core/utils/app_snackbar.dart';
 import '../../../routes/app_routes.dart';
 import '../models/verification_code_model.dart';
 
 class VerificationCodeController extends GetxController {
   static const String _defaultEmail = 'tan@gmail.com';
 
+  final AuthService _authService = Get.find<AuthService>();
   VerificationCodeModel state = const VerificationCodeModel(email: _defaultEmail);
 
   @override
@@ -16,9 +20,7 @@ class VerificationCodeController extends GetxController {
 
   String _resolveEmailArgument() {
     final args = Get.arguments;
-    if (args is String && args.trim().isNotEmpty) {
-      return args.trim();
-    }
+    if (args is String && args.trim().isNotEmpty) return args.trim();
     if (args is Map && args['email'] is String) {
       final email = (args['email'] as String).trim();
       if (email.isNotEmpty) return email;
@@ -26,23 +28,47 @@ class VerificationCodeController extends GetxController {
     return _defaultEmail;
   }
 
-  void sendCode(String inputEmail) {
-    final trimmed = inputEmail.trim();
-    final updated = state.copyWith(email: trimmed);
-
-    if (trimmed.isEmpty || !updated.isValidEmail) {
-      Get.snackbar('Account Recovery', 'Please enter a valid email address.');
+  Future<void> sendCode(String inputEmail) async {
+    if (state.isSending) return;
+    final email = inputEmail.trim();
+    if (!state.copyWith(email: email).isValidEmail) {
+      AppSnackbar.showError(
+        title: 'Account Recovery',
+        message: 'Please enter a valid email address.',
+      );
       return;
     }
 
-    state = updated;
+    state = state.copyWith(email: email, isSending: true);
     update();
-    Get.toNamed(
-      AppRoutes.verifyEmail,
-      arguments: {
-        'email': trimmed,
-        'nextRoute': AppRoutes.resetPassword,
-      },
+    try {
+      final response = await _authService.forgotPassword(email: email);
+      if (!response.success) {
+        _showError(response.message);
+        return;
+      }
+      state = state.copyWith(isSending: false);
+      update();
+      Get.toNamed(
+        AppRoutes.verifyEmail,
+        arguments: {'email': email, 'nextRoute': AppRoutes.resetPassword},
+      );
+    } on ApiException catch (error) {
+      AppSnackbar.showError(title: 'Account Recovery', message: error.message);
+    } catch (_) {
+      _showError('Unable to send a recovery code. Please try again.');
+    } finally {
+      state = state.copyWith(isSending: false);
+      update();
+    }
+  }
+
+  void _showError(String message) {
+    AppSnackbar.showError(
+      title: 'Account Recovery',
+      message: message.isEmpty
+          ? 'Unable to send a recovery code. Please try again.'
+          : message,
     );
   }
 

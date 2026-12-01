@@ -1,129 +1,124 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
 import 'package:get/get.dart';
 
-import '../../../core/utils/app_snackbar.dart';
+import '../../../core/network/api_exceptions.dart';
 import '../../../routes/app_routes.dart';
+import '../../ai_chat/services/ai_chat_service.dart';
+import '../mixins/chat_history_mutations_mixin.dart';
 import '../models/chat_history_item.dart';
-import '../widgets/delete_chat_dialog.dart';
 
-class ChatHistoryController extends GetxController {
+class ChatHistoryController extends GetxController
+    with ChatHistoryMutationsMixin {
+  final AiChatService _service = Get.find<AiChatService>();
+  final List<String> filters = const ['All', 'Today', 'This Week', 'This Month'];
+
+  @override
+  List<ChatHistoryItem> items = [];
   int selectedFilterIndex = 0;
   String searchQuery = '';
+  bool isLoading = false;
+  @override
+  bool isPreviewingDelete = false;
+  String? loadError;
+  Timer? _searchTimer;
+  int _requestNumber = 0;
 
-  final List<String> filters = const [
-    'All',
-    'Today',
-    'This Week',
-    'This Month',
-  ];
+  @override
+  AiChatService get chatApi => _service;
 
-  List<ChatHistoryItem> items = [
-    const ChatHistoryItem(
-      id: '1',
-      title: 'Income Tax Calculation',
-      subtitle: "Here's how to calculate your income tax..",
-      timeAgo: '26 minutes',
-      period: 'Today',
-    ),
-    const ChatHistoryItem(
-      id: '2',
-      title: 'Home office deduction',
-      subtitle: 'You can deduct a portion of...',
-      timeAgo: '2 h',
-      period: 'Today',
-    ),
-    const ChatHistoryItem(
-      id: '3',
-      title: 'Income Tax Calculation',
-      subtitle: "Here's how to calculate your income tax..",
-      timeAgo: '26 minutes',
-      period: 'This Week',
-    ),
-    const ChatHistoryItem(
-      id: '4',
-      title: 'Income Tax Calculation',
-      subtitle: "Here's how to calculate your income tax..",
-      timeAgo: '26 minutes',
-      period: 'This Week',
-    ),
-    const ChatHistoryItem(
-      id: '5',
-      title: 'Income Tax Calculation',
-      subtitle: "Here's how to calculate your income tax..",
-      timeAgo: '26 minutes',
-      period: 'This Month',
-    ),
-  ];
+  List<ChatHistoryItem> get filteredItems => items;
 
-  List<ChatHistoryItem> get filteredItems {
-    var list = selectedFilterIndex == 0
-        ? items
-        : items
-            .where((item) => item.period == filters[selectedFilterIndex])
-            .toList();
+  @override
+  void onInit() {
+    super.onInit();
+    fetchChats();
+  }
 
-    final query = searchQuery.trim().toLowerCase();
-    if (query.isNotEmpty) {
-      list = list.where((item) {
-        return item.title.toLowerCase().contains(query) ||
-            item.subtitle.toLowerCase().contains(query);
-      }).toList();
+  @override
+  Future<void> fetchChats() async {
+    final requestNumber = ++_requestNumber;
+    isLoading = true;
+    loadError = null;
+    update();
+    try {
+      final response = await chatApi.getChats(
+        range: _apiRange,
+        search: searchQuery,
+      );
+      if (!response.success) {
+        throw ApiException(
+          message: response.message.isEmpty
+              ? 'Could not load chat history.'
+              : response.message,
+        );
+      }
+      final payload = response.data;
+      final rawItems = payload is List
+          ? payload
+          : payload is Map
+              ? payload['chats'] ?? payload['items'] ?? const []
+              : const [];
+      if (requestNumber != _requestNumber) return;
+      items = rawItems is List
+          ? rawItems
+              .whereType<Map<String, dynamic>>()
+              .map(ChatHistoryItem.fromJson)
+              .where((item) => item.id.isNotEmpty)
+              .toList()
+          : [];
+    } on ApiException catch (error) {
+      if (requestNumber == _requestNumber) loadError = error.message;
+    } catch (_) {
+      if (requestNumber == _requestNumber) {
+        loadError = 'Could not load chat history. Please try again.';
+      }
+    } finally {
+      if (requestNumber == _requestNumber) {
+        isLoading = false;
+        update();
+      }
     }
-    return list;
+  }
+
+  String get _apiRange {
+    switch (selectedFilterIndex) {
+      case 1:
+        return 'today';
+      case 2:
+        return 'week';
+      case 3:
+        return 'month';
+      default:
+        return 'all';
+    }
   }
 
   void selectFilter(int index) {
-    if (selectedFilterIndex == index) return;
+    if (index < 0 || index >= filters.length || index == selectedFilterIndex) {
+      return;
+    }
     selectedFilterIndex = index;
-    update();
+    fetchChats();
   }
 
   void updateSearch(String value) {
     searchQuery = value;
     update();
+    _searchTimer?.cancel();
+    _searchTimer = Timer(const Duration(milliseconds: 350), fetchChats);
   }
 
   void openConversation(ChatHistoryItem item) {
-    Get.toNamed(AppRoutes.aiChatConversation, arguments: item.title);
-  }
-
-  void confirmDeleteItem(ChatHistoryItem item) {
-    Get.dialog(
-      DeleteChatDialog(
-        title: 'Delete this chat?',
-        message:
-            '"${item.title}" will be removed from your history. This can\'t be undone.',
-        onDelete: () {
-          items = items.where((e) => e.id != item.id).toList();
-          update();
-          Get.back();
-          AppSnackbar.showSuccess(
-            title: 'Chat History',
-            message: '"${item.title}" deleted.',
-          );
-        },
-      ),
-      barrierColor: Colors.black.withValues(alpha: 0.42),
+    Get.toNamed(
+      AppRoutes.aiChatConversation,
+      arguments: {'chatId': item.id, 'title': item.title},
     );
   }
 
-  void confirmDeleteOlderChats() {
-    Get.dialog(
-      DeleteChatDialog(
-        title: 'Delete older chats?',
-        message:
-            'Older conversations will be removed from your history. This can\'t be undone.',
-        onDelete: () {
-          items = items.where((e) => e.period == 'Today').toList();
-          update();
-          Get.back();
-          AppSnackbar.showSuccess(
-            title: 'Chat History',
-            message: 'Older chats deleted.',
-          );
-        },
-      ),
-      barrierColor: Colors.black.withValues(alpha: 0.42),
-    );
+  @override
+  void onClose() {
+    _searchTimer?.cancel();
+    super.onClose();
   }
 }

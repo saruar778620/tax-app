@@ -14,18 +14,7 @@ class StateTaxAgencySelectView extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<TaxServicesController>(
       builder: (controller) {
-        final q = controller.stateSearchQuery.trim().toLowerCase();
-        final featured = q.isEmpty
-            ? controller.featuredStates
-            : controller.featuredStates
-                .where((s) => s.name.toLowerCase().contains(q))
-                .toList();
-        final others = q.isEmpty
-            ? controller.allStateNames
-            : controller.allStateNames
-                .where((s) => s.toLowerCase().contains(q))
-                .toList();
-
+        final states = controller.filteredStates;
         return Scaffold(
           body: Stack(
             children: [
@@ -33,89 +22,62 @@ class StateTaxAgencySelectView extends StatelessWidget {
                 child: Image.asset(AppAssets.homepageBg, fit: BoxFit.cover),
               ),
               SafeArea(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const TaxServiceHeader(title: 'State Tax Agency'),
-                      const SizedBox(height: 18),
-                      const Text(
-                        'Find your state agency',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Choose your state to see its tax agency, phone number and website.',
-                        style: TextStyle(fontSize: 12.5, height: 1.4, color: AppColors.grey),
-                      ),
-                      const SizedBox(height: 16),
-                      TextField(
-                        onChanged: controller.updateStateSearch,
-                        style: const TextStyle(fontSize: 14, color: AppColors.ink),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          hintText: 'Search state...',
-                          hintStyle: const TextStyle(fontSize: 13.5, color: AppColors.grey),
-                          prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.grey),
-                          filled: true,
-                          fillColor: AppColors.white,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(999),
-                            borderSide: const BorderSide(color: AppColors.cyan, width: 1.5),
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const TaxServiceHeader(title: 'State Tax Agency'),
+                          const SizedBox(height: 18),
+                          const Text(
+                            'Find your state agency',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.ink,
+                            ),
                           ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(999),
-                            borderSide: const BorderSide(color: AppColors.cyan, width: 1.5),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Choose your state to see its tax agency and contact details.',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              height: 1.4,
+                              color: AppColors.grey,
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      if (featured.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                          decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(18)),
-                          child: Column(
-                            children: [
-                              for (int i = 0; i < featured.length; i++) ...[
-                                _featuredRow(featured[i], i == 0, () => controller.openStateDetails(featured[i])),
-                                if (i < featured.length - 1) const Divider(height: 1, color: AppColors.border),
-                              ],
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: 18),
-                      const Text(
-                        'ALL STATES',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: AppColors.grey),
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                        decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(18)),
-                        child: Column(
-                          children: [
-                            for (int i = 0; i < others.length; i++) ...[
-                              InkWell(
-                                onTap: () => controller.openStateDetails(controller.featuredStates.first),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
-                                  child: Row(
-                                    children: [
-                                      Expanded(child: Text(others[i], style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.ink))),
-                                      const Icon(Icons.chevron_right, size: 18, color: AppColors.grey),
-                                    ],
-                                  ),
-                                ),
+                          const SizedBox(height: 16),
+                          TextField(
+                            onChanged: controller.updateStateSearch,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: AppColors.ink,
+                            ),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText: 'Search state...',
+                              prefixIcon: const Icon(
+                                Icons.search,
+                                size: 18,
+                                color: AppColors.grey,
                               ),
-                              if (i < others.length - 1) const Divider(height: 1, color: AppColors.border),
-                            ],
-                          ],
-                        ),
+                              filled: true,
+                              fillColor: AppColors.white,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(999),
+                                borderSide: BorderSide.none,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    Expanded(
+                      child: _buildStateList(controller, states),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -125,40 +87,103 @@ class StateTaxAgencySelectView extends StatelessWidget {
     );
   }
 
-  Widget _featuredRow(StateAgencyModel state, bool selected, VoidCallback onTap) {
+  Widget _buildStateList(
+    TaxServicesController controller,
+    List<StateAgencyModel> states,
+  ) {
+    if (controller.isLoadingStates && states.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (controller.statesError != null && states.isEmpty) {
+      return _requestState(
+        controller.statesError!,
+        controller.fetchStates,
+      );
+    }
+    if (states.isEmpty) {
+      return const Center(
+        child: Text(
+          'No state agencies found.',
+          style: TextStyle(color: AppColors.grey),
+        ),
+      );
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      itemCount: states.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (_, index) => _stateCard(
+        states[index],
+        () => controller.openStateDetails(states[index]),
+      ),
+    );
+  }
+
+  Widget _requestState(String message, VoidCallback onRetry) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.grey),
+            ),
+            TextButton(onPressed: onRetry, child: const Text('Retry')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stateCard(StateAgencyModel state, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(18),
+        ),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: selected ? AppColors.cyan : const Color(0xFFE6F8FC),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Center(
-                child: Text(
-                  state.abbr,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? AppColors.white : AppColors.cyan,
-                  ),
+            CircleAvatar(
+              backgroundColor: AppColors.paleCyan,
+              child: Text(
+                state.abbr,
+                style: const TextStyle(
+                  color: AppColors.cyan,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(state.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.ink)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    state.name,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  Text(
+                    state.agencyName,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.grey,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            Icon(
-              selected ? Icons.check_circle : Icons.chevron_right,
-              size: 20,
-              color: selected ? AppColors.cyan : AppColors.grey,
-            ),
+            const Icon(Icons.chevron_right, color: AppColors.grey),
           ],
         ),
       ),

@@ -19,10 +19,10 @@ class DocumentsTabBody extends StatelessWidget {
         final items = controller.filteredDocuments;
         return SafeArea(
           bottom: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 110),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          child: RefreshIndicator(
+            onRefresh: () => controller.fetchDocuments(),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 110),
               children: [
                 const Text(
                   'Documents',
@@ -46,16 +46,12 @@ class DocumentsTabBody extends StatelessWidget {
                         color: AppColors.ink,
                       ),
                     ),
-                    GestureDetector(
-                      onTap: () => Get.toNamed(AppRoutes.documentCategories),
-                      child: const Text(
-                        'See All',
-                        style: TextStyle(fontSize: 12.5, color: AppColors.grey),
-                      ),
+                    TextButton(
+                      onPressed: () => Get.toNamed(AppRoutes.documentCategories),
+                      child: const Text('See All'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
                 Row(
                   children: [
                     _tabChip('My Documents', controller.selectedTabIndex == 0,
@@ -65,24 +61,32 @@ class DocumentsTabBody extends StatelessWidget {
                         () => controller.selectTab(1)),
                   ],
                 ),
-                const SizedBox(height: 16),
-                if (items.isEmpty)
+                const SizedBox(height: 14),
+                if (controller.selectedTabIndex == 1)
+                  OutlinedButton(
+                    onPressed: () => Get.toNamed(AppRoutes.irsFormsBrowse),
+                    child: const Text('Browse All IRS Forms'),
+                  )
+                else if (controller.isLoading)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(28),
+                      child: CircularProgressIndicator(),
+                    ),
+                  )
+                else if (controller.errorMessage != null)
+                  _errorState(controller)
+                else if (items.isEmpty)
                   DocumentsEmptyState(onUpload: controller.openUploadSheet)
                 else
                   for (final doc in items) ...[
-                    _documentCard(doc, () => controller.openDeleteSheet(doc)),
+                    _documentCard(
+                      doc,
+                      () => controller.openDocument(doc),
+                      () => controller.openDocumentMenu(doc),
+                    ),
                     const SizedBox(height: 10),
                   ],
-                if (controller.selectedTabIndex == 1) ...[
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      onPressed: () => Get.toNamed(AppRoutes.irsFormsBrowse),
-                      child: const Text('Browse All IRS Forms'),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
@@ -90,6 +94,18 @@ class DocumentsTabBody extends StatelessWidget {
       },
     );
   }
+
+  Widget _errorState(DocumentsController controller) => Center(
+        child: Column(
+          children: [
+            Text(controller.errorMessage!, textAlign: TextAlign.center),
+            TextButton(
+              onPressed: () => controller.fetchDocuments(),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
 
   Widget _tabChip(String label, bool active, VoidCallback onTap) {
     return GestureDetector(
@@ -112,53 +128,64 @@ class DocumentsTabBody extends StatelessWidget {
     );
   }
 
-  Widget _documentCard(DocumentItemModel doc, VoidCallback onMenuTap) {
+  Widget _documentCard(
+    DocumentItemModel doc,
+    VoidCallback onOpen,
+    VoidCallback onMenuTap,
+  ) {
     return InkWell(
-      onTap: () => Get.toNamed(AppRoutes.previewEdit),
+      onTap: onOpen,
       borderRadius: BorderRadius.circular(18),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0A2540),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Image.asset(AppAssets.pdfIcon, width: 34, height: 34, fit: BoxFit.contain),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  doc.title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  doc.timestamp,
-                  style: const TextStyle(fontSize: 11.5, color: AppColors.grey),
-                ),
-              ],
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0A0A2540),
+              blurRadius: 10,
+              offset: Offset(0, 3),
             ),
-          ),
-          IconButton(
-            onPressed: onMenuTap,
-            icon: const Icon(Icons.more_horiz, color: AppColors.grey),
-          ),
-        ],
-      ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Image.asset(AppAssets.pdfIcon, width: 34, height: 34),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    doc.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  if (doc.timestamp.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      doc.timestamp,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.grey,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            IconButton(
+              onPressed: onMenuTap,
+              icon: const Icon(Icons.more_horiz, color: AppColors.grey),
+            ),
+          ],
+        ),
       ),
     );
   }

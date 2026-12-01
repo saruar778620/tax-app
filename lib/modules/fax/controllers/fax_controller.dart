@@ -1,21 +1,30 @@
-import 'dart:async';
-
 import 'package:get/get.dart';
 
 import '../../../core/utils/app_snackbar.dart';
 import '../../../routes/app_routes.dart';
 import '../models/fax_models.dart';
+import '../services/fax_service.dart';
 
 class FaxController extends GetxController {
+  FaxController({this._service});
+
+  final FaxService? _service;
+  FaxService get service => _service ?? Get.find<FaxService>();
+
   int selectedDocTab = 0;
   int selectedDocIndex = 0;
   int historyFilterIndex = 0;
-
-  String recipientName = 'IRS Tax Center';
-  String faxNumber = '1-855-215-1627';
+  String selectedDocumentId = '';
+  String selectedDocumentName = '';
+  String recipientName = '';
+  String faxNumber = '';
   String additionalNote = '';
-  double sendingProgress = 0.65;
-  Timer? _sendTimer;
+  double sendingProgress = 0;
+  bool isSending = false;
+  bool isHistoryLoading = false;
+  String? historyError;
+  FaxHistoryItem? activeFax;
+  List<FaxHistoryItem> historyItems = [];
 
   final List<String> historyFilters = const [
     'All',
@@ -24,64 +33,109 @@ class FaxController extends GetxController {
     'Failed',
   ];
 
-  final List<FaxHistoryItem> historyItems = const [
-    FaxHistoryItem(
-      id: '1',
-      title: 'Form 4868',
-      recipient: 'IRS – Austin Center',
-      timeAgo: 'Today · 9:14 AM',
-      status: FaxStatus.failed,
-      faxNumber: '+1 (855) 215-1627',
-      pages: 4,
-      confirmationId: 'FX-48680-FL',
-    ),
-    FaxHistoryItem(
-      id: '2',
-      title: 'Form 1040',
-      recipient: 'IRS – Kansas City',
-      timeAgo: 'Today · 8:02 AM',
-      status: FaxStatus.sending,
-      faxNumber: '+1 (855) 215-1627',
-      pages: 8,
-      confirmationId: 'FX-10402-SN',
-    ),
-    FaxHistoryItem(
-      id: '3',
-      title: 'W-9 Request',
-      recipient: 'Brightside Accounting',
-      timeAgo: 'Yesterday · 4:40 PM',
-      status: FaxStatus.delivered,
-      faxNumber: '+1 (415) 555-0199',
-      pages: 6,
-      confirmationId: 'FX-88421-ZQ',
-    ),
-    FaxHistoryItem(
-      id: '4',
-      title: 'Form 9465',
-      recipient: 'IRS – Fresno',
-      timeAgo: 'Nov 18 · 11:05 AM',
-      status: FaxStatus.delivered,
-      faxNumber: '+1 (855) 215-1627',
-      pages: 3,
-      confirmationId: 'FX-94650-DL',
-    ),
-    FaxHistoryItem(
-      id: '5',
-      title: 'Medical receipts.pdf',
-      recipient: 'Dr. Patel Clinic',
-      timeAgo: 'Nov 12 · 2:30 PM',
-      status: FaxStatus.delivered,
-      faxNumber: '+1 (415) 555-0142',
-      pages: 2,
-      confirmationId: 'FX-55120-DL',
-    ),
-  ];
-
   List<FaxHistoryItem> get filteredHistory {
     if (historyFilterIndex == 0) return historyItems;
-    final target = FaxStatus.values[
-        historyFilterIndex == 1 ? 1 : (historyFilterIndex == 2 ? 2 : 0)];
-    return historyItems.where((e) => e.status == target).toList();
+    final status = switch (historyFilterIndex) {
+      1 => FaxStatus.sending,
+      2 => FaxStatus.delivered,
+      _ => FaxStatus.failed,
+    };
+    return historyItems.where((item) => item.status == status).toList();
+  }
+
+  @override
+  void onInit() {
+    super.onInit();
+    fetchFaxes();
+  }
+
+  Future<void> fetchFaxes() async {
+    isHistoryLoading = true;
+    historyError = null;
+    update();
+    try {
+      final response = await service.getFaxes();
+      historyItems = _readList(response.data)
+          .whereType<Map>()
+          .map((item) => FaxHistoryItem.fromJson(Map<String, dynamic>.from(item)))
+          .where((item) => item.id.isNotEmpty)
+          .toList();
+    } catch (error) {
+      historyError = error.toString();
+    } finally {
+      isHistoryLoading = false;
+      update();
+    }
+  }
+
+  Future<void> submitFaxDetails({
+    required String name,
+    required String number,
+    required String note,
+  }) async {
+    if (selectedDocumentId.isEmpty) {
+      _showError('Select a document before sending the fax.');
+      return;
+    }
+    if (name.trim().isEmpty || number.trim().isEmpty) {
+      _showError('Please enter recipient name and fax number.');
+      return;
+    }
+
+    recipientName = name.trim();
+    faxNumber = number.trim();
+    additionalNote = note.trim();
+    isSending = true;
+    sendingProgress = .2;
+    update();
+    Get.toNamed(AppRoutes.sendingFax);
+
+    try {
+      final response = await service.sendFax(
+        documentId: selectedDocumentId,
+        recipientName: recipientName,
+        faxNumber: faxNumber,
+        note: additionalNote,
+      );
+      activeFax = _readFax(response.data);
+      sendingProgress = 1;
+      await fetchFaxes();
+      Get.offNamed(AppRoutes.faxSent);
+    } catch (error) {
+      _showError(error.toString());
+      Get.offNamed(AppRoutes.faxFailed, arguments: activeFax);
+    } finally {
+      isSending = false;
+      update();
+    }
+  }
+
+  Future<void> retryFax(FaxHistoryItem item) async {
+    activeFax = item;
+    isSending = true;
+    sendingProgress = .2;
+    update();
+    Get.toNamed(AppRoutes.sendingFax);
+    try {
+      final response = await service.retryFax(item.id, faxNumber: item.faxNumber);
+      activeFax = _readFax(response.data) ?? item;
+      sendingProgress = 1;
+      await fetchFaxes();
+      Get.offNamed(AppRoutes.faxSent);
+    } catch (error) {
+      _showError(error.toString());
+      Get.offNamed(AppRoutes.faxFailed, arguments: item);
+    } finally {
+      isSending = false;
+      update();
+    }
+  }
+
+  void selectDocument(String id, String name, int index) {
+    selectedDocumentId = id;
+    selectedDocumentName = name;
+    selectedDocIndex = index;
+    update();
   }
 
   void selectDocTab(int index) {
@@ -89,48 +143,26 @@ class FaxController extends GetxController {
     update();
   }
 
-  void selectDoc(int index) {
-    selectedDocIndex = index;
-    update();
-  }
-
   void selectHistoryFilter(int index) {
     historyFilterIndex = index;
-    update();
+    fetchFaxes();
   }
 
-  void submitFaxDetails({
-    required String name,
-    required String number,
-    required String note,
-  }) {
-    if (name.trim().isEmpty || number.trim().isEmpty) {
-      AppSnackbar.showError(
-        title: 'Add Fax Details',
-        message: 'Please enter recipient name and fax number.',
-      );
-      return;
+  FaxHistoryItem? _readFax(dynamic data) {
+    if (data is Map) return FaxHistoryItem.fromJson(Map<String, dynamic>.from(data));
+    return null;
+  }
+
+  List<dynamic> _readList(dynamic data) {
+    if (data is List) return data;
+    if (data is Map) {
+      final items = data['items'] ?? data['faxes'];
+      if (items is List) return items;
     }
-    recipientName = name.trim();
-    faxNumber = number.trim();
-    additionalNote = note.trim();
-    startSendingFax();
+    return [];
   }
 
-  void startSendingFax() {
-    sendingProgress = 0.65;
-    Get.toNamed(AppRoutes.sendingFax);
-    _sendTimer?.cancel();
-    _sendTimer = Timer(const Duration(seconds: 2), () {
-      sendingProgress = 1.0;
-      update();
-      Get.offNamed(AppRoutes.faxSent);
-    });
-  }
-
-  @override
-  void onClose() {
-    _sendTimer?.cancel();
-    super.onClose();
+  void _showError(String message) {
+    AppSnackbar.showError(title: 'Fax', message: message);
   }
 }

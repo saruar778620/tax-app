@@ -4,12 +4,10 @@ import 'package:get/get.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/app_snackbar.dart';
-import '../../../core/utils/app_validators.dart';
 import '../../../core/widgets/app_logo.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../controllers/create_account_controller.dart';
-import '../widgets/country_phone_field.dart';
-import '../widgets/create_account_input_field.dart';
+import '../widgets/create_account_fields.dart';
 
 class CreateAccountView extends StatefulWidget {
   const CreateAccountView({super.key});
@@ -54,7 +52,7 @@ class _CreateAccountViewState extends State<CreateAccountView> {
     _accountController.createAccount(
       fullName: _fullNameController.text,
       email: _emailController.text,
-      phoneNumber: _phoneController.text,
+      phone: _phoneController.text,
       password: _passwordController.text,
       confirmPassword: _confirmPasswordController.text,
     );
@@ -91,49 +89,32 @@ class _CreateAccountViewState extends State<CreateAccountView> {
                               SizedBox(height: constraints.maxHeight * 0.12),
                               _welcomeHeading(),
                               const SizedBox(height: 22),
-                              CreateAccountInputField(
-                                label: 'Full Name',
-                                hint: 'Enter Your Full Name',
-                                controller: _fullNameController,
-                                validator: (v) => AppValidators.validateRequired(v ?? '', 'full name'),
-                              ),
-                              const SizedBox(height: 10),
-                              CreateAccountInputField(
-                                label: 'Email Address',
-                                hint: 'Enter Your Email',
-                                controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                validator: (v) => AppValidators.validateEmail(v ?? ''),
-                              ),
-                              const SizedBox(height: 10),
-                              const Text('Phone number', style: TextStyle(color: AppColors.grey, fontSize: 11)),
-                              const SizedBox(height: 3),
-                              CountryPhoneField(
-                                countryCode: accountController.countryCode,
+                              CreateAccountFields(
+                                fullNameController: _fullNameController,
+                                emailController: _emailController,
                                 phoneController: _phoneController,
+                                passwordController: _passwordController,
+                                confirmPasswordController: _confirmPasswordController,
+                                countryCode: accountController.countryCode,
                                 onCountryChanged: accountController.updateCountryCode,
-                                validator: (v) => AppValidators.validatePhone(v ?? ''),
-                              ),
-                              const SizedBox(height: 10),
-                              CreateAccountInputField(
-                                label: 'Password',
-                                hint: 'Enter Your Password',
-                                controller: _passwordController,
-                                obscureText: !accountController.isPasswordVisible,
-                                onVisibilityPressed: accountController.togglePasswordVisibility,
-                                validator: (v) => AppValidators.validatePassword(v ?? ''),
-                              ),
-                              const SizedBox(height: 10),
-                              CreateAccountInputField(
-                                label: 'Confirm Password',
-                                hint: 'Confirm Your Password',
-                                controller: _confirmPasswordController,
-                                obscureText: !accountController.isConfirmPasswordVisible,
-                                onVisibilityPressed: accountController.toggleConfirmPasswordVisibility,
-                                validator: (v) => AppValidators.validateConfirmPassword(v ?? '', _passwordController.text),
+                                isPasswordVisible: accountController.isPasswordVisible,
+                                isConfirmPasswordVisible:
+                                    accountController.isConfirmPasswordVisible,
+                                onPasswordVisibilityPressed:
+                                    accountController.togglePasswordVisibility,
+                                onConfirmPasswordVisibilityPressed:
+                                    accountController.toggleConfirmPasswordVisibility,
                               ),
                               const SizedBox(height: 15),
-                              PrimaryButton(label: 'Create Account', height: 35, onPressed: _submitCreateAccount),
+                              PrimaryButton(
+                                label: accountController.isLoading
+                                    ? 'Creating account...'
+                                    : 'Create Account',
+                                height: 35,
+                                onPressed: accountController.isLoading
+                                    ? () {}
+                                    : _submitCreateAccount,
+                              ),
                               const SizedBox(height: 12),
                               _loginPrompt(accountController),
                             ],

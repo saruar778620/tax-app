@@ -8,10 +8,12 @@ class SubscriptionPlanCard extends StatelessWidget {
     required this.price,
     required this.period,
     required this.features,
+    this.title = 'Premium',
     this.isSelected = true,
     this.onTap,
   });
 
+  final String title;
   final String price;
   final String period;
   final List<String> features;
@@ -26,9 +28,7 @@ class SubscriptionPlanCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: isSelected
-              ? const Color(0xFF071E28)
-              : const Color(0x4D073545),
+          color: isSelected ? const Color(0xFF071E28) : const Color(0x4D073545),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected
@@ -42,6 +42,19 @@ class SubscriptionPlanCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
@@ -49,7 +62,7 @@ class SubscriptionPlanCard extends StatelessWidget {
                     Text(
                       price,
                       style: const TextStyle(
-                        fontSize: 30,
+                        fontSize: 24,
                         fontWeight: FontWeight.w800,
                         color: AppColors.white,
                       ),
@@ -64,60 +77,18 @@ class SubscriptionPlanCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2D3D2C),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.local_fire_department,
-                        size: 13,
-                        color: AppColors.gold,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        period,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.gold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
-            const SizedBox(height: 16),
+            if (features.isNotEmpty) const SizedBox(height: 16),
             for (int i = 0; i < features.length; i++) ...[
               Row(
                 children: [
-                  Container(
-                    width: 20,
-                    height: 20,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF2B3A29),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.done_all,
-                      size: 12,
-                      color: AppColors.gold,
-                    ),
-                  ),
+                  const Icon(Icons.check_circle, size: 18, color: AppColors.gold),
                   const SizedBox(width: 10),
-                  Text(
-                    features[i],
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.white,
+                  Expanded(
+                    child: Text(
+                      features[i],
+                      style: const TextStyle(fontSize: 13, color: AppColors.white),
                     ),
                   ),
                 ],

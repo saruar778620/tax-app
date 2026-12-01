@@ -5,6 +5,8 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_logo.dart';
 import '../../../routes/app_routes.dart';
+import '../../profile/widgets/profile_summary_card.dart';
+import 'profile_logout_card.dart';
 
 class ProfileTabBody extends StatelessWidget {
   const ProfileTabBody({super.key});
@@ -31,7 +33,7 @@ class ProfileTabBody extends StatelessWidget {
             const SizedBox(height: 14),
             _buildMenuCard(),
             const SizedBox(height: 12),
-            _buildLogoutCard(),
+            const ProfileLogoutCard(),
           ],
         ),
       ),
@@ -62,38 +64,7 @@ class ProfileTabBody extends StatelessWidget {
     );
   }
 
-  Widget _buildUserCard() {
-    return InkWell(
-      onTap: () => Get.toNamed(AppRoutes.editProfile),
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
-          children: [
-            ClipOval(
-              child: Image.asset(AppAssets.avatar, width: 48, height: 48, fit: BoxFit.cover),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Keira', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                  SizedBox(height: 2),
-                  Text('keira@example.com', style: TextStyle(fontSize: 12.5, color: AppColors.grey)),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: AppColors.grey, size: 20),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _buildUserCard() => const ProfileSummaryCard();
 
   Widget _buildUpgradeBanner() {
     return Container(
@@ -172,21 +143,4 @@ class ProfileTabBody extends StatelessWidget {
     );
   }
 
-  Widget _buildLogoutCard() {
-    return InkWell(
-      onTap: () => Get.offAllNamed(AppRoutes.login),
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(18)),
-        child: const Row(
-          children: [
-            Icon(Icons.logout, size: 19, color: AppColors.error),
-            SizedBox(width: 12),
-            Text('Log Out', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.error)),
-          ],
-        ),
-      ),
-    );
-  }
 }

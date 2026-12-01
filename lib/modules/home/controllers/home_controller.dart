@@ -1,19 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/constants/app_assets.dart';
+import '../../../core/network/api_exceptions.dart';
 import '../../../routes/app_routes.dart';
 import '../models/home_models.dart';
+import '../services/home_service.dart';
 
 class HomeController extends GetxController {
+  final HomeService _homeService = Get.find<HomeService>();
   final TextEditingController questionController = TextEditingController();
 
-  final String userName = 'Shahzaib';
-  final int notificationCount = 3;
-  final String trialRemaining = '23h 45m left';
-
+  HomeData? homeData;
+  bool isLoading = false;
+  String? loadError;
   int selectedCategoryIndex = 0;
   int currentNavIndex = 0;
+
+  String get userName => homeData?.userName ?? 'there';
+  String get greetingLabel =>
+      homeData?.greetingLabel ?? 'Welcome back 🙌';
+  int get notificationCount => homeData?.notificationCount ?? 0;
+  String get trialRemaining => homeData?.trialRemaining ?? '';
+  String get planTitle => homeData?.planTitle ?? 'Free Trial Active';
+  String get planSubtitle => homeData?.planSubtitle ?? 'Enjoy Premium features';
+  String get usageSummary => homeData?.usageSummary ?? '';
+  List<String> get suggestionChips => homeData?.suggestions ?? const [];
+  List<RecentActivityModel> get recentActivities =>
+      homeData?.recentActivities ?? const [];
+  List<String> get resourceCategories =>
+      homeData?.resourceCategories ?? const ['All'];
+
+  List<TaxResourceModel> get filteredResources {
+    final resources = homeData?.resources ?? const <TaxResourceModel>[];
+    if (selectedCategoryIndex <= 0 ||
+        selectedCategoryIndex >= resourceCategories.length) {
+      return resources;
+    }
+    final selected = resourceCategories[selectedCategoryIndex].toLowerCase();
+    return resources.where((item) {
+      return item.category.toLowerCase() == selected ||
+          item.tag.toLowerCase() == selected;
+    }).toList();
+  }
 
   @override
   void onInit() {
@@ -22,65 +50,41 @@ class HomeController extends GetxController {
     if (arguments is Map && arguments['tabIndex'] is int) {
       currentNavIndex = arguments['tabIndex'] as int;
     }
+    fetchHome();
   }
 
-  final List<String> suggestionChips = const [
-    'How can I reduce my income tax?',
-    'Tax deduction?',
-  ];
-
-  final List<String> resourceCategories = const [
-    'All',
-    'Tax Basic',
-    'Tax Planning',
-    'Tax Deductions',
-    'Tax Filing',
-  ];
-
-  final List<RecentActivityModel> recentActivities = const [
-    RecentActivityModel(
-      title: 'Income Tax Calculation',
-      subtitle: "Here's how to calculate your income tax..",
-      timeAgo: '26 minutes',
-    ),
-    RecentActivityModel(
-      title: 'Income Tax Calculation',
-      subtitle: "Here's how to calculate your income tax..",
-      timeAgo: '26 minutes',
-    ),
-  ];
-
-  final List<TaxResourceModel> allResources = const [
-    TaxResourceModel(
-      category: 'Tax Basics',
-      title: 'Top Tax Deductions\nYou Should Know',
-      tag: 'Tax Deductions',
-      readTime: '7 min read',
-      imageAsset: AppAssets.taxResource2,
-    ),
-    TaxResourceModel(
-      category: 'Tax Basics',
-      title: 'Top Tax Deductions\nYou Should Know',
-      tag: 'Tax Deductions',
-      readTime: '7 min read',
-      imageAsset: AppAssets.taxResource2,
-    ),
-  ];
-
-  List<TaxResourceModel> get filteredResources {
-    if (selectedCategoryIndex == 0) {
-      return allResources;
+  Future<void> fetchHome() async {
+    if (isLoading) return;
+    isLoading = true;
+    loadError = null;
+    update();
+    try {
+      final response = await _homeService.fetchHome();
+      if (!response.success) {
+        throw ApiException(
+          message: response.message.isEmpty
+              ? 'Unable to load the home screen.'
+              : response.message,
+        );
+      }
+      if (response.data is! Map<String, dynamic>) {
+        throw const FormatException('Home response is not an object.');
+      }
+      homeData = HomeData.fromJson(response.data as Map<String, dynamic>);
+    } on ApiException catch (error) {
+      loadError = error.statusCode == null
+          ? error.message
+          : '${error.message} (HTTP ${error.statusCode})';
+    } catch (_) {
+      loadError = 'Unable to load the home screen. Please try again.';
+    } finally {
+      isLoading = false;
+      update();
     }
-    final selected = resourceCategories[selectedCategoryIndex].toLowerCase();
-    final matches = allResources.where((item) {
-      return item.category.toLowerCase().contains(selected) ||
-          item.tag.toLowerCase().contains(selected);
-    }).toList();
-    return matches.isEmpty ? allResources : matches;
   }
 
   void selectCategory(int index) {
-    if (selectedCategoryIndex == index) return;
+    if (index < 0 || index >= resourceCategories.length) return;
     selectedCategoryIndex = index;
     update();
   }

@@ -13,8 +13,9 @@ import '../modules/create_account/views/create_account_view.dart';
 import '../modules/documents/views/category_pdfs_view.dart';
 import '../modules/documents/views/document_categories_view.dart';
 import '../modules/documents/views/documents_view.dart';
-import '../modules/documents/views/irs_form_details_view.dart';
-import '../modules/documents/views/irs_forms_browse_view.dart';
+import '../modules/irs_forms/views/irs_form_details_view.dart';
+import '../modules/irs_forms/views/irs_forms_browse_view.dart';
+import '../modules/documents/bindings/pdf_editor_binding.dart';
 import '../modules/documents/views/pdf_editor_view.dart';
 import '../modules/documents/views/preview_edit_view.dart';
 import '../modules/fax/views/add_fax_details_view.dart';
@@ -25,7 +26,6 @@ import '../modules/fax/views/fax_sent_view.dart';
 import '../modules/fax/views/select_fax_document_view.dart';
 import '../modules/fax/views/send_fax_view.dart';
 import '../modules/fax/views/sending_fax_view.dart';
-import '../modules/fax_history/bindings/fax_history_binding.dart';
 import '../modules/generic/generic_view.dart';
 import '../modules/home/views/home_view.dart';
 import '../modules/login/views/login_view.dart';
@@ -62,7 +62,6 @@ import '../modules/verification_code/views/verification_code_view.dart';
 import '../modules/verify_email/views/verify_email_view.dart';
 import 'app_routes.dart';
 
-/// Declarative GetPage registry for all app routes.
 abstract final class AppPages {
   static const String initial = AppRoutes.splash;
 
@@ -153,6 +152,7 @@ abstract final class AppPages {
     GetPage<void>(
       name: AppRoutes.pdfEditor,
       page: () => const PdfEditorView(),
+      binding: PdfEditorBinding(),
     ),
     GetPage<void>(name: AppRoutes.sendFax, page: () => const SendFaxView()),
     GetPage<void>(
@@ -177,16 +177,7 @@ abstract final class AppPages {
       name: AppRoutes.faxDetails,
       page: () => const FaxDetailsView(),
     ),
-    GetPage<void>(
-      name: AppRoutes.documents,
-      page: () => const FaxHistoryView(),
-      binding: FaxHistoryBinding(),
-    ),
-    GetPage<void>(
-      name: AppRoutes.faxHistory,
-      page: () => const FaxHistoryView(),
-      binding: FaxHistoryBinding(),
-    ),
+
     GetPage<void>(name: AppRoutes.taxResources, page: () => const GenericView()),
     GetPage<void>(
       name: AppRoutes.irsContact,

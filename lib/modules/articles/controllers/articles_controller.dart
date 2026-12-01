@@ -4,102 +4,156 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../routes/app_routes.dart';
 import '../models/article_model.dart';
+import '../services/articles_service.dart';
 
 class ArticlesController extends GetxController {
+  ArticlesController({this._service});
+
+  final ArticlesService? _service;
+  ArticlesService get service => _service ?? Get.find<ArticlesService>();
+
   int selectedCategoryIndex = 0;
   String searchQuery = '';
+  bool isLoading = false;
+  bool isCategoriesLoading = false;
+  String? errorMessage;
+  List<ArticleCategory> articleCategories = [];
+  List<ArticleModel> articles = [];
+  ArticleModel? activeArticle;
 
-  final List<String> categories = const [
-    'All',
-    'Tax Basic',
-    'Tax Planning',
-    'Tax Deductions',
-    'Tax Filing',
-  ];
-
-  List<ArticleModel> articles = [
-    const ArticleModel(
-      id: '1',
-      category: 'Tax Basics',
-      title: 'Top Tax Deductions\nYou Should Know',
-      tag: 'Tax Deductions',
-      readTime: '7 min read',
-      imageAsset: AppAssets.articleThumb,
-      isSaved: true,
-    ),
-    const ArticleModel(
-      id: '2',
-      category: 'Tax Basics',
-      title: 'Top Tax Deductions\nYou Should Know',
-      tag: 'Tax Deductions',
-      readTime: '7 min read',
-      imageAsset: AppAssets.articleThumb,
-      isSaved: false,
-    ),
-    const ArticleModel(
-      id: '3',
-      category: 'Tax Basics',
-      title: 'Top Tax Deductions\nYou Should Know',
-      tag: 'Tax Deductions',
-      readTime: '7 min read',
-      imageAsset: AppAssets.articleThumb,
-      isSaved: true,
-    ),
-    const ArticleModel(
-      id: '4',
-      category: 'Tax Basics',
-      title: 'Top Tax Deductions\nYou Should Know',
-      tag: 'Tax Deductions',
-      readTime: '7 min read',
-      imageAsset: AppAssets.articleThumb,
-      isSaved: true,
-    ),
-    const ArticleModel(
-      id: '5',
-      category: 'Tax Basics',
-      title: 'Top Tax Deductions\nYou Should Know',
-      tag: 'Tax Deductions',
-      readTime: '7 min read',
-      imageAsset: AppAssets.articleThumb,
-      isSaved: true,
-    ),
-  ];
+  List<String> get categories => [
+        'All',
+        ...articleCategories.map((category) => category.name),
+      ];
 
   List<ArticleModel> filtered({bool savedOnly = false}) {
-    var list = savedOnly
-        ? articles.where((a) => a.isSaved).toList()
+    return savedOnly
+        ? articles.where((article) => article.isSaved).toList()
         : articles;
+  }
 
-    final q = searchQuery.trim().toLowerCase();
-    if (q.isNotEmpty) {
-      list = list.where((a) => a.title.toLowerCase().contains(q)).toList();
+  @override
+  void onInit() {
+    super.onInit();
+    fetchCategories();
+    fetchArticles();
+  }
+
+  Future<void> fetchCategories() async {
+    isCategoriesLoading = true;
+    update();
+    try {
+      final response = await service.getCategories();
+      articleCategories = _readList(response.data)
+          .whereType<Map>()
+          .map((item) => ArticleCategory.fromJson(Map<String, dynamic>.from(item)))
+          .where((item) => item.id.isNotEmpty)
+          .toList();
+    } catch (_) {
+      articleCategories = [];
+    } finally {
+      isCategoriesLoading = false;
+      update();
     }
-    return list;
   }
 
-  void selectCategory(int index) {
+  Future<void> fetchArticles({bool savedOnly = false}) async {
+    isLoading = true;
+    errorMessage = null;
+    update();
+    try {
+      final response = await service.getArticles(
+        categoryId: _selectedCategoryId,
+        search: searchQuery,
+        saved: savedOnly,
+      );
+      articles = _readList(response.data)
+          .whereType<Map>()
+          .map(
+            (item) => ArticleModel.fromJson(
+              Map<String, dynamic>.from(item),
+              fallbackImageAsset: AppAssets.articleThumb,
+            ),
+          )
+          .where((item) => item.id.isNotEmpty)
+          .toList();
+    } catch (error) {
+      errorMessage = error.toString();
+    } finally {
+      isLoading = false;
+      update();
+    }
+  }
+
+  Future<void> fetchArticleDetails(String id) async {
+    try {
+      final response = await service.getArticle(id);
+      if (response.data is Map) {
+        activeArticle = ArticleModel.fromJson(
+          Map<String, dynamic>.from(response.data as Map),
+          fallbackImageAsset: AppAssets.articleThumb,
+        );
+        _replaceArticle(activeArticle!);
+        update();
+      }
+    } catch (error) {
+      AppSnackbar.showError(title: 'Article', message: error.toString());
+    }
+  }
+
+  Future<void> selectCategory(int index) async {
     selectedCategoryIndex = index;
-    update();
+    await fetchArticles();
   }
 
-  void updateSearch(String value) {
+  Future<void> updateSearch(String value) async {
     searchQuery = value;
-    update();
+    await fetchArticles();
   }
 
-  void toggleBookmark(ArticleModel article) {
-    final idx = articles.indexWhere((e) => e.id == article.id);
-    if (idx == -1) return;
-    final nextSaved = !articles[idx].isSaved;
-    articles[idx] = articles[idx].copyWith(isSaved: nextSaved);
-    update();
-    AppSnackbar.showSuccess(
-      title: nextSaved ? 'Saved' : 'Removed',
-      message: nextSaved ? 'Article saved to bookmarks.' : 'Removed from saved articles.',
-    );
+  Future<void> toggleBookmark(ArticleModel article) async {
+    try {
+      final response = await service.toggleSaved(article.id);
+      final isSaved = response.data is Map
+          ? (response.data as Map)['isSaved'] == true
+          : !article.isSaved;
+      final updated = article.copyWith(isSaved: isSaved);
+      _replaceArticle(updated);
+      if (activeArticle?.id == updated.id) activeArticle = updated;
+      update();
+      AppSnackbar.showSuccess(
+        title: isSaved ? 'Saved' : 'Removed',
+        message: isSaved
+            ? 'Article saved to bookmarks.'
+            : 'Removed from saved articles.',
+      );
+    } catch (error) {
+      AppSnackbar.showError(title: 'Article', message: error.toString());
+    }
   }
 
-  void openDetails(ArticleModel article) {
-    Get.toNamed(AppRoutes.articleDetails, arguments: article);
+  Future<void> openDetails(ArticleModel article) async {
+    activeArticle = article;
+    await fetchArticleDetails(article.id);
+    Get.toNamed(AppRoutes.articleDetails);
+  }
+
+  String? get _selectedCategoryId {
+    if (selectedCategoryIndex == 0) return null;
+    return articleCategories[selectedCategoryIndex - 1].id;
+  }
+
+  List<dynamic> _readList(dynamic data) {
+    if (data is List) return data;
+    if (data is Map) {
+      final items = data['items'] ?? data['articles'] ?? data['categories'];
+      if (items is List) return items;
+    }
+    return [];
+  }
+
+  void _replaceArticle(ArticleModel article) {
+    final index = articles.indexWhere((item) => item.id == article.id);
+    if (index != -1) articles[index] = article;
   }
 }

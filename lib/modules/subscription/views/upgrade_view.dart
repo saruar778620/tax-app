@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../controllers/subscription_controller.dart';
 import '../widgets/plan_toggle_header.dart';
 import '../widgets/subscription_plan_card.dart';
+import '../widgets/subscription_request_state.dart';
 
 class UpgradeView extends StatelessWidget {
   const UpgradeView({super.key});
@@ -13,6 +14,7 @@ class UpgradeView extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<SubscriptionController>(
       builder: (controller) {
+        final plan = controller.premiumPlan;
         return Scaffold(
           body: Container(
             width: double.infinity,
@@ -31,27 +33,33 @@ class UpgradeView extends StatelessWidget {
                   children: [
                     PlanToggleHeader(
                       title: 'Unlock Premium\nFeatures',
-                      subtitle:
-                          'Upgrade to Premium for a personalized\nexperience.',
+                      subtitle: 'Upgrade for a personalized experience.',
                       isAnnual: controller.isAnnual,
                       onToggle: controller.setBillingCycle,
                     ),
                     const SizedBox(height: 28),
-                    SubscriptionPlanCard(
-                      price: controller.premiumPrice,
-                      period: controller.periodLabel,
-                      features: const [
-                        'Unlimited AI Chat',
-                        'Access to Premium Resources',
-                        'Priority Support',
-                      ],
-                    ),
+                    if (plan == null)
+                      SubscriptionRequestState(
+                        isLoading: controller.isLoadingPlans,
+                        message: controller.plansError ?? 'No plans are available.',
+                        onRetry: controller.fetchPlans,
+                        darkBackground: true,
+                      )
+                    else
+                      SubscriptionPlanCard(
+                        title: plan.name,
+                        price: plan.priceFor(controller.isAnnual).isEmpty
+                            ? '—'
+                            : plan.priceFor(controller.isAnnual),
+                        period: plan.periodLabel,
+                        features: plan.features,
+                      ),
                     const SizedBox(height: 28),
                     SizedBox(
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
-                        onPressed: controller.openChooseSubscription,
+                        onPressed: plan == null ? null : controller.subscribeNow,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.white,
                           foregroundColor: AppColors.primary,
@@ -62,24 +70,16 @@ class UpgradeView extends StatelessWidget {
                         ),
                         child: const Text(
                           'Subscribe Now',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
                     Center(
                       child: TextButton(
                         onPressed: () => Get.back(),
                         child: const Text(
                           'Cancel',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.white,
-                          ),
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.white),
                         ),
                       ),
                     ),

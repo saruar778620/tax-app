@@ -2,96 +2,114 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../routes/app_routes.dart';
+import '../../help_content/services/help_content_service.dart';
 import '../models/faq_item_model.dart';
 
 class HelpFaqsController extends GetxController {
-  final List<String> categories = const ['All', 'Subscription', 'IRS', 'Fax'];
+  HelpFaqsController({this._service});
+
+  final HelpContentService? _service;
+  HelpContentService get service => _service ?? Get.find<HelpContentService>();
 
   String selectedCategory = 'All';
   String searchQuery = '';
+  bool isLoading = false;
   final TextEditingController searchTextController = TextEditingController();
+  final Set<String> expandedItemIds = {};
+  List<_FaqCategory> _categories = [];
+  List<FaqItemModel> allFaqs = [];
 
-  final Set<int> expandedItemIds = {2};
+  List<String> get categories => [
+        'All',
+        ..._categories.map((category) => category.name),
+      ];
 
-  final List<FaqItemModel> allFaqs = const [
-    FaqItemModel(
-      id: 1,
-      question: 'Is TaxRelief gpt. a replacement for a tax professional?',
-      answer:
-          'No. TaxRelief gpt. helps you prepare, discover deductions, and organize filings, but does not provide formal legal representation or CPA signed filings.',
-      category: 'IRS',
-    ),
-    FaqItemModel(
-      id: 2,
-      question: 'How long is the free trial?',
-      answer:
-          'New accounts get one 24-hour free trial with premium features. After it ends you can subscribe monthly or yearly.',
-      category: 'Subscription',
-    ),
-    FaqItemModel(
-      id: 3,
-      question: 'How do I cancel my subscription?',
-      answer:
-          'You can cancel anytime from your Profile under Subscription > Manage Plan, or directly in your Google Play Store / Apple ID subscriptions.',
-      category: 'Subscription',
-    ),
-    FaqItemModel(
-      id: 4,
-      question: 'Can I pay the IRS inside the app?',
-      answer:
-          'We provide verified direct payment links and step-by-step guidance for IRS Direct Pay and EFTPS, ensuring safe transactions directly to the government.',
-      category: 'IRS',
-    ),
-    FaqItemModel(
-      id: 5,
-      question: 'How do I know my fax was delivered?',
-      answer:
-          'Once submitted, you can track transmission in real-time under Fax History. A certified transmission receipt with timestamp is generated upon delivery.',
-      category: 'Fax',
-    ),
-  ];
+  List<FaqItemModel> get filteredFaqs => allFaqs;
 
-  List<FaqItemModel> get filteredFaqs {
-    return allFaqs.where((faq) {
-      final matchesCategory = selectedCategory == 'All' || faq.category == selectedCategory;
-      final query = searchQuery.trim().toLowerCase();
-      final matchesSearch = query.isEmpty ||
-          faq.question.toLowerCase().contains(query) ||
-          faq.answer.toLowerCase().contains(query);
-      return matchesCategory && matchesSearch;
-    }).toList();
+  @override
+  void onInit() {
+    super.onInit();
+    fetchCategories();
+    fetchFaqs();
   }
 
-  void selectCategory(String category) {
+  Future<void> fetchCategories() async {
+    try {
+      final response = await service.getFaqCategories();
+      _categories = _readList(response.data)
+          .whereType<Map>()
+          .map((item) => _FaqCategory.fromJson(Map<String, dynamic>.from(item)))
+          .where((category) => category.id.isNotEmpty)
+          .toList();
+    } catch (_) {
+      _categories = [];
+    } finally {
+      update();
+    }
+  }
+
+  Future<void> fetchFaqs() async {
+    isLoading = true;
+    update();
+    try {
+      final response = await service.getFaqs(
+        categoryId: _selectedCategoryId,
+        search: searchQuery,
+      );
+      allFaqs = _readList(response.data)
+          .whereType<Map>()
+          .map((item) => FaqItemModel.fromJson(Map<String, dynamic>.from(item)))
+          .where((faq) => faq.id.isNotEmpty)
+          .toList();
+    } finally {
+      isLoading = false;
+      update();
+    }
+  }
+
+  Future<void> selectCategory(String category) async {
     if (selectedCategory == category) return;
     selectedCategory = category;
-    update();
+    await fetchFaqs();
   }
 
-  void updateSearchQuery(String query) {
+  Future<void> updateSearchQuery(String query) async {
     searchQuery = query;
-    update();
+    await fetchFaqs();
   }
 
   void clearSearch() {
     searchQuery = '';
     searchTextController.clear();
+    fetchFaqs();
+  }
+
+  void toggleExpand(String id) {
+    expandedItemIds.contains(id)
+        ? expandedItemIds.remove(id)
+        : expandedItemIds.add(id);
     update();
   }
 
-  void toggleExpand(int id) {
-    if (expandedItemIds.contains(id)) {
-      expandedItemIds.remove(id);
-    } else {
-      expandedItemIds.add(id);
+  bool isExpanded(String id) => expandedItemIds.contains(id);
+
+  void contactSupport() => Get.toNamed(AppRoutes.contactSupport);
+
+  String? get _selectedCategoryId {
+    if (selectedCategory == 'All') return null;
+    return _categories
+        .where((category) => category.name == selectedCategory)
+        .map((category) => category.id)
+        .firstOrNull;
+  }
+
+  List<dynamic> _readList(dynamic data) {
+    if (data is List) return data;
+    if (data is Map) {
+      final items = data['items'] ?? data['faqs'] ?? data['categories'];
+      if (items is List) return items;
     }
-    update();
-  }
-
-  bool isExpanded(int id) => expandedItemIds.contains(id);
-
-  void contactSupport() {
-    Get.toNamed(AppRoutes.contactSupport);
+    return [];
   }
 
   @override
@@ -99,4 +117,16 @@ class HelpFaqsController extends GetxController {
     searchTextController.dispose();
     super.onClose();
   }
+}
+
+class _FaqCategory {
+  const _FaqCategory({required this.id, required this.name});
+
+  final String id;
+  final String name;
+
+  factory _FaqCategory.fromJson(Map<String, dynamic> json) => _FaqCategory(
+        id: (json['id'] ?? json['_id'] ?? '').toString(),
+        name: (json['name'] ?? json['title'] ?? 'Category').toString(),
+      );
 }

@@ -13,6 +13,7 @@ class CreateAccountInputField extends StatelessWidget {
     this.onVisibilityPressed,
     this.validator,
     this.keyboardType,
+    this.readOnly = false,
   });
 
   final String label;
@@ -22,6 +23,7 @@ class CreateAccountInputField extends StatelessWidget {
   final VoidCallback? onVisibilityPressed;
   final String? Function(String?)? validator;
   final TextInputType? keyboardType;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +36,7 @@ class CreateAccountInputField extends StatelessWidget {
           controller: controller,
           obscureText: obscureText,
           keyboardType: keyboardType,
+          readOnly: readOnly,
           validator: validator,
           style: const TextStyle(fontSize: 14, color: AppColors.primary),
           decoration: InputDecoration(

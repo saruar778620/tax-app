@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/notifications_controller.dart';
 import '../widgets/notification_card.dart';
 import '../widgets/notifications_header.dart';
@@ -30,10 +29,26 @@ class NotificationsView extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
                       child: NotificationsHeader(
                         onMarkAllRead: controller.markAllAsRead,
-                        onSearchTap: () =>
-                            Get.toNamed(AppRoutes.notificationUpdates),
+                        onSearchTap: controller.toggleSearch,
                       ),
                     ),
+                    if (controller.isSearchVisible)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                        child: TextField(
+                          onChanged: controller.updateSearchQuery,
+                          decoration: InputDecoration(
+                            hintText: 'Search notifications',
+                            prefixIcon: const Icon(Icons.search),
+                            filled: true,
+                            fillColor: AppColors.white,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(20),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                      ),
                     _buildFilterChips(controller),
                     const SizedBox(height: 14),
                     Expanded(

@@ -8,11 +8,13 @@ class ChatInputCard extends StatelessWidget {
     required this.controller,
     required this.onSend,
     this.onCreditsTap,
+    this.isSending = false,
   });
 
   final TextEditingController controller;
   final VoidCallback onSend;
   final VoidCallback? onCreditsTap;
+  final bool isSending;
 
   @override
   Widget build(BuildContext context) {
@@ -51,24 +53,13 @@ class ChatInputCard extends StatelessWidget {
                     color: const Color(0xFF2B2F36),
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.monetization_on,
-                        size: 13,
-                        color: AppColors.gold,
-                      ),
-                      SizedBox(width: 5),
-                      Text(
-                        '1 Credit/Message',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.gold,
-                        ),
-                      ),
-                    ],
+                  child: const Text(
+                    'Plan usage applies',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.gold,
+                    ),
                   ),
                 ),
               ),
@@ -80,6 +71,7 @@ class ChatInputCard extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: controller,
+                  enabled: !isSending,
                   cursorColor: AppColors.white,
                   style: const TextStyle(fontSize: 14, color: AppColors.white),
                   textInputAction: TextInputAction.send,
@@ -112,7 +104,7 @@ class ChatInputCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               GestureDetector(
-                onTap: onSend,
+                onTap: isSending ? null : onSend,
                 child: Container(
                   width: 38,
                   height: 38,
@@ -120,11 +112,16 @@ class ChatInputCard extends StatelessWidget {
                     color: AppColors.white,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.send_rounded,
-                    color: AppColors.primary,
-                    size: 18,
-                  ),
+                  child: isSending
+                      ? const Padding(
+                          padding: EdgeInsets.all(11),
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(
+                          Icons.send_rounded,
+                          color: AppColors.primary,
+                          size: 18,
+                        ),
                 ),
               ),
             ],

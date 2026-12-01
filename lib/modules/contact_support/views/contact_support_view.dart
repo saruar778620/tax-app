@@ -103,7 +103,9 @@ class ContactSupportView extends StatelessWidget {
         const Text('Topic', style: TextStyle(fontSize: 12, color: AppColors.ink)),
         const SizedBox(height: 5),
         DropdownButtonFormField<String>(
-          value: controller.selectedTopic,
+          value: controller.topics.contains(controller.selectedTopic)
+              ? controller.selectedTopic
+              : null,
           items: controller.topics
               .map((topic) => DropdownMenuItem(value: topic, child: Text(topic)))
               .toList(),

@@ -11,6 +11,14 @@ class PreviewEditView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final arguments = Get.arguments;
+    final documentArguments = arguments is Map
+        ? Map<String, dynamic>.from(arguments)
+        : <String, dynamic>{};
+    final editorArguments = {
+      'documentId': documentArguments['documentId'] ?? '',
+      'documentName': documentArguments['documentName'] ?? 'Document.pdf',
+    };
     return Scaffold(
       body: Stack(
         children: [
@@ -38,7 +46,13 @@ class PreviewEditView extends StatelessWidget {
                       const Expanded(
                         child: Text('Preview & Edit', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink)),
                       ),
-                      IconButton(onPressed: () => Get.toNamed(AppRoutes.pdfEditor), icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.ink)),
+                      IconButton(
+                        onPressed: () => Get.toNamed(
+                          AppRoutes.pdfEditor,
+                          arguments: editorArguments,
+                        ),
+                        icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.ink),
+                      ),
                       IconButton(onPressed: () {}, icon: const Icon(Icons.refresh, size: 20, color: AppColors.ink)),
                     ],
                   ),
@@ -99,9 +113,9 @@ class PreviewEditView extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      _toolItem(Icons.text_fields, 'Text', () => Get.toNamed(AppRoutes.pdfEditor)),
-                      _toolItem(Icons.highlight, 'Highlight', () => Get.toNamed(AppRoutes.pdfEditor)),
-                      _toolItem(Icons.edit_outlined, 'Sign', () => Get.toNamed(AppRoutes.pdfEditor)),
+                      _toolItem(Icons.text_fields, 'Text', () => Get.toNamed(AppRoutes.pdfEditor, arguments: editorArguments)),
+                      _toolItem(Icons.highlight, 'Highlight', () => Get.toNamed(AppRoutes.pdfEditor, arguments: editorArguments)),
+                      _toolItem(Icons.edit_outlined, 'Sign', () => Get.toNamed(AppRoutes.pdfEditor, arguments: editorArguments)),
                       _toolItem(Icons.more_horiz, 'More', () {}),
                     ],
                   ),
@@ -113,8 +127,9 @@ class PreviewEditView extends StatelessWidget {
                     height: 50,
                     child: ElevatedButton(
                       onPressed: () {
-                        if (Get.arguments is String) {
-                          Get.toNamed(Get.arguments as String);
+                        final nextRoute = documentArguments['nextRoute'];
+                        if (nextRoute is String) {
+                          Get.toNamed(nextRoute);
                           return;
                         }
                         AppSnackbar.showSuccess(title: 'Saved', message: 'Changes saved to document.');
@@ -127,7 +142,9 @@ class PreviewEditView extends StatelessWidget {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                       ),
                       child: Text(
-                        Get.arguments is String ? 'Continue  →' : 'Save Changes  →',
+                        documentArguments['nextRoute'] is String
+                            ? 'Continue  →'
+                            : 'Save Changes  →',
                         style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
                       ),
                     ),

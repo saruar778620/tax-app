@@ -1,52 +1,165 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/network/api_exceptions.dart';
+import '../../../core/utils/app_snackbar.dart';
 import '../../../routes/app_routes.dart';
+import '../../ai_chat/services/ai_chat_service.dart';
+import '../mixins/chat_conversation_api_mixin.dart';
+import '../models/chat_api_models.dart';
 import '../models/chat_message_model.dart';
 import '../widgets/out_of_credits_dialog.dart';
 
-class AiChatConversationController extends GetxController {
+class AiChatConversationController extends GetxController
+    with ChatConversationApiMixin {
+  final AiChatService _service = Get.find<AiChatService>();
   final TextEditingController messageController = TextEditingController();
+  @override
+  final List<ChatMessageModel> messages = [];
+  @override
+  final List<String> suggestions = [];
 
-  final String userName = 'Kazuto';
-  int remainingCredits = 1;
-  final List<String> suggestions = const [
-    'How can I reduce my income tax?',
-    'Tax deduction?',
-  ];
+  String userName = 'there';
+  @override
+  String? chatId;
+  String? chatTitle;
+  @override
+  String? loadError;
+  int? remainingCredits;
+  bool unlimitedChats = false;
+  @override
+  bool isLoadingConversation = false;
+  @override
+  bool isLoadingSuggestions = false;
+  bool isSending = false;
 
-  final List<ChatMessageModel> messages = [
-    const ChatMessageModel(
-      text:
-          'Can you explain how standard deductions and write-offs lower my taxable income?',
-      isUser: true,
-      time: '9:41 AM',
-    ),
-    const ChatMessageModel(
-      text:
-          'Tax deductions directly reduce your Adjusted Gross Income (AGI). If you make \$85,000 and claim the \$14,600 standard deduction, your taxable base drops to \$70,400, saving you thousands in higher tax brackets.',
-      isUser: false,
-      bracketSummary: TaxBracketSummary(
-        title: '2024 TAX BRACKET\nFLOW',
-        totalGross: '\$85,000',
-        taxableIncome: '\$70,400',
-        deductionLabel: 'Standard Deduction applied',
-        deductionAmount: '-\$14,600',
-      ),
-    ),
-    const ChatMessageModel(
-      text: 'Give me a real-world example for mileage write-offs.',
-      isUser: true,
-      time: '9:41 AM',
-    ),
-  ];
+  @override
+  AiChatService get chatApi => _service;
 
   @override
   void onInit() {
     super.onInit();
-    final arg = Get.arguments;
-    if (arg is String && arg.trim().isNotEmpty) {
-      sendMessage(arg.trim());
+    final arguments = Get.arguments;
+    String? initialQuestion;
+    if (arguments is Map) {
+      chatId = arguments['chatId']?.toString();
+      chatTitle = arguments['title']?.toString();
+      initialQuestion = arguments['initialQuestion']?.toString();
+    } else if (arguments is String) {
+      initialQuestion = arguments;
+    }
+    if (chatId != null && chatId!.isNotEmpty) {
+      fetchConversation();
+    } else {
+      fetchSuggestions();
+      if (initialQuestion != null && initialQuestion.trim().isNotEmpty) {
+        sendMessage(initialQuestion.trim());
+      }
+    }
+  }
+
+  Future<void> sendMessage([String? overrideText]) async {
+    final text = (overrideText ?? messageController.text).trim();
+    if (text.isEmpty || isSending) return;
+    if (!unlimitedChats && remainingCredits != null && remainingCredits! <= 0) {
+      showOutOfCreditsDialog();
+      return;
+    }
+
+    isSending = true;
+    loadError = null;
+    final pendingId = DateTime.now().microsecondsSinceEpoch.toString();
+    final pending = ChatMessageModel(
+      id: pendingId,
+      text: text,
+      isUser: true,
+      status: 'sending',
+    );
+    messages.add(pending);
+    messageController.clear();
+    update();
+
+    try {
+      final isNewChat = chatId == null || chatId!.isEmpty;
+      final response = isNewChat
+          ? await _service.startChat(message: text)
+          : await _service.sendMessage(chatId!, text);
+      if (!response.success) {
+        throw ApiException(
+          message: response.message.isEmpty
+              ? 'Could not send your message.'
+              : response.message,
+        );
+      }
+      final payload = ChatApiPayload.fromMessageResponse(response.data);
+      if (isNewChat && (payload.chatId == null || payload.chatId!.isEmpty)) {
+        throw const FormatException('The API did not return a chat ID.');
+      }
+      messages.removeWhere((message) => message.id == pendingId);
+      final messagePosition = messages.length;
+      applyChatPayload(payload);
+      if (!payload.messages.any((message) => message.isUser)) {
+        messages.insert(
+          messagePosition.clamp(0, messages.length).toInt(),
+          pending.copyWith(status: 'complete'),
+        );
+      }
+      _showFailedAnswerIfNeeded();
+    } on ApiException catch (error) {
+      messages.removeWhere((message) => message.id == pendingId);
+      messageController.text = text;
+      handleChatError(error);
+    } catch (_) {
+      messages.removeWhere((message) => message.id == pendingId);
+      messageController.text = text;
+      AppSnackbar.showError(
+        title: 'AI Chat',
+        message: 'Could not send your message. Please try again.',
+      );
+    } finally {
+      isSending = false;
+      update();
+    }
+  }
+
+  @override
+  void applyChatPayload(ChatApiPayload payload) {
+    chatId = payload.chatId ?? chatId;
+    chatTitle = payload.title ?? chatTitle;
+    for (final message in payload.messages) {
+      final exists = message.id.isEmpty
+          ? messages.any(
+              (item) =>
+                  item.id.isEmpty &&
+                  item.isUser == message.isUser &&
+                  item.text == message.text,
+            )
+          : messages.any((item) => item.id == message.id);
+      if (!exists) messages.add(message);
+    }
+    unlimitedChats = payload.usage['unlimited'] == true;
+    final left = payload.usage['chatsLeft'] ?? payload.usage['remaining'];
+    if (left is num) remainingCredits = left.toInt();
+    if (left is String) remainingCredits = int.tryParse(left);
+  }
+
+  void _showFailedAnswerIfNeeded() {
+    if (messages.isEmpty || messages.last.isUser || !messages.last.isFailed) {
+      return;
+    }
+    AppSnackbar.showError(
+      title: 'AI Chat',
+      message: 'The AI could not answer. You can retry the response.',
+    );
+  }
+
+  @override
+  void handleChatError(ApiException error) {
+    if (error.errorCode?.toUpperCase() == 'CHAT_LIMIT_REACHED' ||
+        error.statusCode == 402) {
+      showOutOfCreditsDialog();
+    } else {
+      AppSnackbar.showError(title: 'AI Chat', message: error.message);
     }
   }
 
@@ -56,31 +169,13 @@ class AiChatConversationController extends GetxController {
   }
 
   void startFreshChat() {
+    chatId = null;
+    chatTitle = null;
     messages.clear();
     messageController.clear();
+    loadError = null;
     update();
-  }
-
-  void sendMessage([String? overrideText]) {
-    final text = (overrideText ?? messageController.text).trim();
-    if (text.isEmpty) return;
-
-    if (remainingCredits <= 0) {
-      showOutOfCreditsDialog();
-      return;
-    }
-
-    remainingCredits--;
-    messages.add(ChatMessageModel(text: text, isUser: true, time: '9:41 AM'));
-    messages.add(
-      ChatMessageModel(
-        text:
-            'Thanks for asking about "$text". Connect the AI API to get live tax guidance.',
-        isUser: false,
-      ),
-    );
-    messageController.clear();
-    update();
+    fetchSuggestions();
   }
 
   void showOutOfCreditsDialog() {

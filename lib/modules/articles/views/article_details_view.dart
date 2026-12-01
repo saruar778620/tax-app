@@ -13,9 +13,10 @@ class ArticleDetailsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<ArticlesController>();
-    final article = Get.arguments is ArticleModel
-        ? Get.arguments as ArticleModel
-        : controller.articles.first;
+    final article = controller.activeArticle ??
+        (Get.arguments is ArticleModel
+            ? Get.arguments as ArticleModel
+            : null);
 
     return Scaffold(
       backgroundColor: AppColors.white,
@@ -54,7 +55,14 @@ class ArticleDetailsView extends StatelessWidget {
                       _heroIcon(Icons.chevron_left, () => Get.back()),
                       Row(
                         children: [
-                          _heroIcon(Icons.bookmark_border, () => controller.toggleBookmark(article)),
+                          _heroIcon(
+                            article?.isSaved == true
+                                ? Icons.bookmark
+                                : Icons.bookmark_border,
+                            article == null
+                                ? () {}
+                                : () => controller.toggleBookmark(article),
+                          ),
                           const SizedBox(width: 10),
                           _heroIcon(Icons.share_outlined, () => AppSnackbar.showSuccess(title: 'Share', message: 'Sharing article link...')),
                         ],
@@ -71,12 +79,15 @@ class ArticleDetailsView extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                         decoration: BoxDecoration(color: AppColors.cyan, borderRadius: BorderRadius.circular(999)),
-                        child: const Text('TAX BASICS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.white)),
+                        child: Text(
+                          article?.category.toUpperCase() ?? 'ARTICLE',
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.white),
+                        ),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Understanding\nIncome Tax',
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.15, color: AppColors.white),
+                      Text(
+                        article?.title ?? 'Article',
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.15, color: AppColors.white),
                       ),
                     ],
                   ),
@@ -88,14 +99,16 @@ class ArticleDetailsView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Understanding\nIncome Tax',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.2, color: AppColors.ink),
+                  Text(
+                    article?.title ?? 'Article',
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.2, color: AppColors.ink),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Income tax is a crucial part of the financial system in Bangladesh. This guide will help you understand the basics of income tax, who needs to pay it, and how it works. Income tax is a crucial part of the financial system and helps fund public services and infrastructure.',
-                    style: TextStyle(fontSize: 13.5, height: 1.55, color: AppColors.grey),
+                  Text(
+                    article?.content.isNotEmpty == true
+                        ? article!.content
+                        : 'Article content is not available.',
+                    style: const TextStyle(fontSize: 13.5, height: 1.55, color: AppColors.grey),
                   ),
                   const SizedBox(height: 20),
                   const Text(

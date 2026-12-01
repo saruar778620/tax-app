@@ -32,6 +32,7 @@ class NewChatBody extends StatelessWidget {
                 const SizedBox(height: 24),
                 RecentActivitiesSection(
                   activities: controller.recentActivities,
+                  isLoading: controller.isLoadingRecentChats,
                 ),
                 const SizedBox(height: 20),
                 const FeatureGrid(),
@@ -44,11 +45,11 @@ class NewChatBody extends StatelessWidget {
   }
 
   Widget _buildHeader(NewChatController controller) {
-    return Row(
+    return const Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Spacer(),
-        const Text.rich(
+        Spacer(),
+        Text.rich(
           TextSpan(
             children: [
               TextSpan(
@@ -71,36 +72,7 @@ class NewChatBody extends StatelessWidget {
             ],
           ),
         ),
-        const Spacer(),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x120A2540),
-                blurRadius: 8,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.chat_bubble, size: 14, color: AppColors.cyan),
-              const SizedBox(width: 6),
-              Text(
-                '${controller.credits}',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.ink,
-                ),
-              ),
-            ],
-          ),
-        ),
+        Spacer(),
       ],
     );
   }

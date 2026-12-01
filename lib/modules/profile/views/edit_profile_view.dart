@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
@@ -10,6 +11,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../create_account/widgets/country_phone_field.dart';
 import '../../create_account/widgets/create_account_input_field.dart';
 import '../controllers/profile_controller.dart';
+import '../widgets/edit_profile_header.dart';
 
 class EditProfileView extends StatefulWidget {
   const EditProfileView({super.key});
@@ -20,10 +22,14 @@ class EditProfileView extends StatefulWidget {
 
 class _EditProfileViewState extends State<EditProfileView> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController(text: 'Thabo Nkosi');
-  final _emailController = TextEditingController(text: 'thabo.nkosi@email.com');
-  final _phoneController = TextEditingController(text: '82 555 1234');
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final ImagePicker _imagePicker = ImagePicker();
+  XFile? _selectedAvatar;
+  bool _isPickingAvatar = false;
   late final ProfileController _controller;
+  bool _profileFieldsLoaded = false;
 
   @override
   void initState() {
@@ -39,6 +45,31 @@ class _EditProfileViewState extends State<EditProfileView> {
     super.dispose();
   }
 
+  Future<void> _pickAvatar() async {
+    if (_isPickingAvatar) return;
+    setState(() => _isPickingAvatar = true);
+    try {
+      final image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+      if (image != null && mounted) {
+        setState(() => _selectedAvatar = image);
+      }
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.showError(
+          title: 'Profile photo',
+          message: 'Unable to select a photo. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isPickingAvatar = false);
+    }
+  }
+
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) {
       AppSnackbar.showError(
@@ -51,6 +82,7 @@ class _EditProfileViewState extends State<EditProfileView> {
       fullName: _nameController.text,
       email: _emailController.text,
       phoneNumber: _phoneController.text,
+      avatar: _selectedAvatar,
     );
   }
 
@@ -58,6 +90,13 @@ class _EditProfileViewState extends State<EditProfileView> {
   Widget build(BuildContext context) {
     return GetBuilder<ProfileController>(
       builder: (controller) {
+        final profile = controller.profile;
+        if (profile != null && !_profileFieldsLoaded) {
+          _nameController.text = profile.fullName;
+          _emailController.text = profile.email;
+          _phoneController.text = profile.phone;
+          _profileFieldsLoaded = true;
+        }
         return Scaffold(
           body: Stack(
             children: [
@@ -94,14 +133,13 @@ class _EditProfileViewState extends State<EditProfileView> {
                           ],
                         ),
                         const SizedBox(height: 22),
-                        Center(child: _buildAvatar()),
-                        const SizedBox(height: 12),
-                        const Center(
-                          child: Text('Thabo Nkosi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink)),
-                        ),
-                        const SizedBox(height: 2),
-                        const Center(
-                          child: Text('thabo.nkosi@email.com', style: TextStyle(fontSize: 12.5, color: AppColors.grey)),
+                        EditProfileHeader(
+                          fullName: profile?.fullName ?? 'Profile',
+                          email: profile?.email ?? '',
+                          avatarUrl: profile?.avatarUrl ?? '',
+                          localAvatarPath: _selectedAvatar?.path,
+                          onAvatarPressed: _pickAvatar,
+                          isPickingAvatar: _isPickingAvatar,
                         ),
                         const SizedBox(height: 24),
                         CreateAccountInputField(
@@ -128,7 +166,21 @@ class _EditProfileViewState extends State<EditProfileView> {
                           validator: (v) => AppValidators.validatePhone(v ?? ''),
                         ),
                         const SizedBox(height: 24),
-                        PrimaryButton(label: 'Save Changes', height: 50, onPressed: _save),
+                        PrimaryButton(
+                          label: controller.isLoading
+                              ? 'Loading profile...'
+                              : controller.isSaving
+                                  ? 'Saving...'
+                                  : profile == null
+                                      ? 'Retry'
+                                      : 'Save Changes',
+                          height: 50,
+                          onPressed: controller.isLoading || controller.isSaving
+                              ? () {}
+                              : profile == null
+                                  ? () => controller.fetchProfile()
+                                  : _save,
+                        ),
                       ],
                     ),
                   ),
@@ -141,28 +193,4 @@ class _EditProfileViewState extends State<EditProfileView> {
     );
   }
 
-  Widget _buildAvatar() {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        ClipOval(
-          child: Image.asset(AppAssets.avatar, width: 76, height: 76, fit: BoxFit.cover),
-        ),
-        Positioned(
-          right: -2,
-          bottom: -2,
-          child: Container(
-            width: 26,
-            height: 26,
-            decoration: const BoxDecoration(
-              color: AppColors.white,
-              shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: Color(0x180A2540), blurRadius: 6)],
-            ),
-            child: const Icon(Icons.camera_alt_outlined, size: 14, color: AppColors.cyan),
-          ),
-        ),
-      ],
-    );
-  }
 }

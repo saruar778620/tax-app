@@ -10,9 +10,11 @@ class PasswordChangedDialog extends StatelessWidget {
   const PasswordChangedDialog({
     super.key,
     required this.onGoToHomepage,
+    this.buttonLabel = 'Go to Homepage',
   });
 
   final VoidCallback onGoToHomepage;
+  final String buttonLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -71,8 +73,8 @@ class PasswordChangedDialog extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
-                    child: const Text(
-                      'Go to Homepage',
+                    child: Text(
+                      buttonLabel,
                       style: AppTextStyles.button,
                     ),
                   ),

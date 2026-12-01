@@ -140,12 +140,25 @@ class _ResourceCard extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
-              child: Image.asset(
-                item.imageAsset,
-                width: 78,
-                height: 78,
-                fit: BoxFit.cover,
-              ),
+              child: item.imageUrl.isEmpty
+                  ? Image.asset(
+                      item.imageAsset,
+                      width: 78,
+                      height: 78,
+                      fit: BoxFit.cover,
+                    )
+                  : Image.network(
+                      item.imageUrl,
+                      width: 78,
+                      height: 78,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Image.asset(
+                        item.imageAsset,
+                        width: 78,
+                        height: 78,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
             ),
             const SizedBox(width: 14),
             Expanded(

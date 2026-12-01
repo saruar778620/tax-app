@@ -121,9 +121,13 @@ class _LoginViewState extends State<LoginView> {
                               ),
                               const SizedBox(height: 14),
                               PrimaryButton(
-                                label: 'Log In',
+                                label: loginController.isLoading
+                                    ? 'Logging in...'
+                                    : 'Log In',
                                 height: 42,
-                                onPressed: _submitLogin,
+                                onPressed: loginController.isLoading
+                                    ? () {}
+                                    : _submitLogin,
                               ),
                               const SizedBox(height: 12),
                               _registerPrompt(loginController),

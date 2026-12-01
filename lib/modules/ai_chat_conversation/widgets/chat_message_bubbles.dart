@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../models/chat_message_model.dart';
+import 'chat_message_actions.dart';
 
 class UserChatBubble extends StatelessWidget {
   const UserChatBubble({super.key, required this.message});
@@ -51,9 +52,16 @@ class UserChatBubble extends StatelessWidget {
 }
 
 class AiChatBubble extends StatelessWidget {
-  const AiChatBubble({super.key, required this.message});
+  const AiChatBubble({
+    super.key,
+    required this.message,
+    required this.onFeedback,
+    required this.onRetry,
+  });
 
   final ChatMessageModel message;
+  final ValueChanged<String?> onFeedback;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -97,141 +105,21 @@ class AiChatBubble extends StatelessWidget {
                     color: AppColors.ink,
                   ),
                 ),
-                if (message.bracketSummary != null) ...[
-                  const SizedBox(height: 14),
-                  _TaxBracketCard(summary: message.bracketSummary!),
-                ],
-                const SizedBox(height: 12),
-                const Row(
-                  children: [
-                    Icon(Icons.copy_outlined, size: 17, color: AppColors.grey),
-                    SizedBox(width: 14),
-                    Icon(Icons.thumb_up_outlined, size: 17, color: AppColors.grey),
-                    SizedBox(width: 14),
-                    Icon(Icons.thumb_down_outlined, size: 17, color: AppColors.grey),
-                    SizedBox(width: 14),
-                    Icon(Icons.volume_up_outlined, size: 17, color: AppColors.grey),
-                  ],
+                const SizedBox(height: 8),
+                Text(
+                  message.time,
+                  style: const TextStyle(fontSize: 11, color: AppColors.grey),
+                ),
+                ChatMessageActions(
+                  message: message,
+                  onFeedback: onFeedback,
+                  onRetry: onRetry,
                 ),
               ],
             ),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _TaxBracketCard extends StatelessWidget {
-  const _TaxBracketCard({required this.summary});
-
-  final TaxBracketSummary summary;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0E6C89), Color(0xFF158EB3)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF4CD995),
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                summary.title,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
-                  color: AppColors.white,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _statBox(
-                  'Total Gross',
-                  summary.totalGross,
-                  const Color(0x28083949),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _statBox(
-                  'Taxable Income',
-                  summary.taxableIncome,
-                  const Color(0x33FFFFFF),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                summary.deductionLabel,
-                style: const TextStyle(fontSize: 11, color: Color(0xFFD6F1F8)),
-              ),
-              Text(
-                summary.deductionAmount,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.white,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _statBox(String label, String value, Color bg) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(fontSize: 10, color: Color(0xFFD6F1F8)),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: AppColors.white,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

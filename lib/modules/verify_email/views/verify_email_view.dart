@@ -51,15 +51,19 @@ class VerifyEmailView extends StatelessWidget {
                               ),
                               const SizedBox(height: 20),
                               ResendCodeText(
-                                canResend: model.canResend,
+                                canResend: model.canResend && !model.isResending,
                                 formattedTime: model.formattedTimer,
                                 onResendPressed: controller.resendCode,
                               ),
                               const SizedBox(height: 36),
                               PrimaryButton(
-                                label: 'Verify Email',
+                                label: controller.state.isVerifying
+                                    ? 'Verifying...'
+                                    : 'Verify Email',
                                 height: 52,
-                                onPressed: controller.verifyEmail,
+                                onPressed: controller.state.isVerifying
+                                    ? () {}
+                                    : controller.verifyEmail,
                               ),
                               const SizedBox(height: 20),
                               _changeEmailButton(controller),

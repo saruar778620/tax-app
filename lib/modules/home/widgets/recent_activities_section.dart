@@ -9,9 +9,11 @@ class RecentActivitiesSection extends StatelessWidget {
   const RecentActivitiesSection({
     super.key,
     required this.activities,
+    this.isLoading = false,
   });
 
   final List<RecentActivityModel> activities;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -42,10 +44,24 @@ class RecentActivitiesSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        for (int i = 0; i < activities.length; i++) ...[
-          _ActivityTile(item: activities[i]),
-          if (i < activities.length - 1) const SizedBox(height: 10),
-        ],
+        if (isLoading && activities.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(20),
+            child: CircularProgressIndicator(),
+          )
+        else if (activities.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'Your recent conversations will appear here.',
+              style: TextStyle(fontSize: 12, color: AppColors.grey),
+            ),
+          )
+        else
+          for (int i = 0; i < activities.length; i++) ...[
+            _ActivityTile(item: activities[i]),
+            if (i < activities.length - 1) const SizedBox(height: 10),
+          ],
       ],
     );
   }
@@ -59,7 +75,10 @@ class _ActivityTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () => Get.toNamed(AppRoutes.aiChat),
+      onTap: () => Get.toNamed(
+        AppRoutes.aiChatConversation,
+        arguments: {'chatId': item.id, 'title': item.title},
+      ),
       borderRadius: BorderRadius.circular(18),
       child: Container(
         padding: const EdgeInsets.all(14),
@@ -110,10 +129,7 @@ class _ActivityTile extends StatelessWidget {
                     item.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.grey,
-                    ),
+                    style: const TextStyle(fontSize: 12, color: AppColors.grey),
                   ),
                 ],
               ),
@@ -121,10 +137,7 @@ class _ActivityTile extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               item.timeAgo,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.grey,
-              ),
+              style: const TextStyle(fontSize: 12, color: AppColors.grey),
             ),
           ],
         ),

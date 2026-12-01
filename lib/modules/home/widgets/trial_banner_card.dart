@@ -9,9 +9,15 @@ class TrialBannerCard extends StatelessWidget {
   const TrialBannerCard({
     super.key,
     required this.timeRemaining,
+    this.title = 'Free Trial Active',
+    this.subtitle = 'Enjoy Premium features',
+    this.usageSummary = '',
   });
 
   final String timeRemaining;
+  final String title;
+  final String subtitle;
+  final String usageSummary;
 
   @override
   Widget build(BuildContext context) {
@@ -50,41 +56,53 @@ class TrialBannerCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Free Trial Active',
-                      style: TextStyle(
+                    Text(
+                      title,
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppColors.white,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Enjoy Premium features',
-                      style: TextStyle(
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
                         fontSize: 12,
                         color: Color(0xFFB8C7CE),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.access_time,
-                          size: 16,
+                    if (timeRemaining.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.access_time,
+                            size: 16,
+                            color: Color(0xFFB8C7CE),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            timeRemaining,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (usageSummary.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        usageSummary,
+                        style: const TextStyle(
+                          fontSize: 12,
                           color: Color(0xFFB8C7CE),
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          timeRemaining,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.white,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ],
                 ),
               ),

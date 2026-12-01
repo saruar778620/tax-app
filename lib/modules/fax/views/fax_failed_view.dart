@@ -15,7 +15,7 @@ class FaxFailedView extends StatelessWidget {
     final controller = Get.find<FaxController>();
     final item = Get.arguments is FaxHistoryItem
         ? Get.arguments as FaxHistoryItem
-        : controller.historyItems.first;
+        : controller.activeFax;
 
     return Scaffold(
       body: Stack(
@@ -48,11 +48,11 @@ class FaxFailedView extends StatelessWidget {
                     decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(18)),
                     child: Column(
                       children: [
-                        _row('Recipient', item.recipient),
+                        _row('Recipient', item?.recipient ?? controller.recipientName),
                         const Divider(height: 1, color: AppColors.border),
-                        _row('Fax number', item.faxNumber),
+                        _row('Fax number', item?.faxNumber ?? controller.faxNumber),
                         const Divider(height: 1, color: AppColors.border),
-                        _row('Document', '${item.title} · ${item.pages} pages'),
+                        _row('Document', '${item?.title ?? controller.selectedDocumentName} · ${item?.pages ?? 0} pages'),
                         const Divider(height: 1, color: AppColors.border),
                         _row('Attempted', 'Nov 23, 2026 · 9:14 AM'),
                         const Divider(height: 1, color: AppColors.border),
@@ -78,7 +78,7 @@ class FaxFailedView extends StatelessWidget {
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton.icon(
-                      onPressed: controller.startSendingFax,
+                      onPressed: item == null ? null : () => controller.retryFax(item),
                       icon: const Icon(Icons.refresh, size: 18),
                       label: const Text('Retry Fax', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
                       style: ElevatedButton.styleFrom(

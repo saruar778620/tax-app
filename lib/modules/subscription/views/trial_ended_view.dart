@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../routes/app_routes.dart';
 import '../controllers/subscription_controller.dart';
 import '../widgets/trial_ended_widgets.dart';
+import '../widgets/trial_plan_options.dart';
 
 class TrialEndedView extends StatelessWidget {
   const TrialEndedView({super.key});
@@ -77,21 +78,7 @@ class TrialEndedView extends StatelessWidget {
                       onToggle: controller.setBillingCycle,
                     ),
                     const SizedBox(height: 20),
-                    TrialRadioPlanCard(
-                      title: 'Premium Monthly',
-                      subtitle: 'Billed monthly · cancel anytime',
-                      price: '\$14.99',
-                      selected: !controller.isAnnual,
-                      onTap: () => controller.setBillingCycle(false),
-                    ),
-                    const SizedBox(height: 12),
-                    TrialRadioPlanCard(
-                      title: 'Premium Annual',
-                      subtitle: '\$12.50/month billed yearly',
-                      price: '\$149.99',
-                      selected: controller.isAnnual,
-                      onTap: () => controller.setBillingCycle(true),
-                    ),
+                    TrialPlanOptions(controller: controller),
                     const SizedBox(height: 20),
                     _buildFeatures(),
                     const SizedBox(height: 24),
