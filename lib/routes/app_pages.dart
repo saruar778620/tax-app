@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+
 import '../modules/ai_chat/views/ai_chat_view.dart';
 import '../modules/ai_chat_conversation/views/ai_chat_conversation_view.dart';
 import '../modules/articles/views/article_details_view.dart';
@@ -13,6 +14,7 @@ import '../modules/create_account/views/create_account_view.dart';
 import '../modules/documents/views/category_pdfs_view.dart';
 import '../modules/documents/views/document_categories_view.dart';
 import '../modules/documents/views/documents_view.dart';
+import '../modules/documents/bindings/preview_edit_binding.dart';
 import '../modules/irs_forms/views/irs_form_details_view.dart';
 import '../modules/irs_forms/views/irs_forms_browse_view.dart';
 import '../modules/documents/bindings/pdf_editor_binding.dart';
@@ -125,10 +127,7 @@ abstract final class AppPages {
       name: AppRoutes.trialEnded,
       page: () => const TrialEndedView(),
     ),
-    GetPage<void>(
-      name: AppRoutes.documents,
-      page: () => const DocumentsView(),
-    ),
+    GetPage<void>(name: AppRoutes.documents, page: () => const DocumentsView()),
     GetPage<void>(
       name: AppRoutes.documentCategories,
       page: () => const DocumentCategoriesView(),
@@ -140,6 +139,7 @@ abstract final class AppPages {
     GetPage<void>(
       name: AppRoutes.previewEdit,
       page: () => const PreviewEditView(),
+      binding: PreviewEditBinding(),
     ),
     GetPage<void>(
       name: AppRoutes.irsFormsBrowse,
@@ -178,7 +178,10 @@ abstract final class AppPages {
       page: () => const FaxDetailsView(),
     ),
 
-    GetPage<void>(name: AppRoutes.taxResources, page: () => const GenericView()),
+    GetPage<void>(
+      name: AppRoutes.taxResources,
+      page: () => const GenericView(),
+    ),
     GetPage<void>(
       name: AppRoutes.irsContact,
       page: () => const IrsContactView(),
@@ -216,10 +219,7 @@ abstract final class AppPages {
       page: () => const IrsPaymentPortalView(),
     ),
     GetPage<void>(name: AppRoutes.categories, page: () => const GenericView()),
-    GetPage<void>(
-      name: AppRoutes.articles,
-      page: () => const ArticlesView(),
-    ),
+    GetPage<void>(name: AppRoutes.articles, page: () => const ArticlesView()),
     GetPage<void>(
       name: AppRoutes.articleDetails,
       page: () => const ArticleDetailsView(),

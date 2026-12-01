@@ -3,8 +3,10 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/external_links.dart';
 import '../controllers/tax_services_controller.dart';
 import '../widgets/tax_services_widgets.dart';
+import '../widgets/tax_service_interaction_widgets.dart';
 
 class IrsPaymentPortalView extends StatelessWidget {
   const IrsPaymentPortalView({super.key});
@@ -12,11 +14,18 @@ class IrsPaymentPortalView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<TaxServicesController>();
-    const services = [
-      'Pay Taxes',
-      'Payment Plan',
-      'Check Payment Status',
-      'View Payment Options',
+    final info = controller.irsInfo;
+    final services = [
+      ('Pay Taxes', info?.paymentUrl ?? ExternalLinks.irsPayments),
+      ('Payment Plan', info?.paymentPlanUrl ?? ExternalLinks.irsPaymentPlan),
+      (
+        'Check Payment Status',
+        info?.paymentStatusUrl ?? ExternalLinks.irsPaymentStatus,
+      ),
+      (
+        'View Payment Options',
+        info?.paymentOptionsUrl ?? ExternalLinks.irsPaymentOptions,
+      ),
     ];
 
     return Scaffold(
@@ -42,13 +51,21 @@ class IrsPaymentPortalView extends StatelessWidget {
                   const SizedBox(height: 12),
                   const Text(
                     'Official IRS Payment Portal',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   const Text(
                     'Make a tax payment, set up a payment plan,\nor check your payment status.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12.5, height: 1.45, color: AppColors.grey),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.45,
+                      color: AppColors.grey,
+                    ),
                   ),
                   const SizedBox(height: 22),
                   Container(
@@ -64,7 +81,11 @@ class IrsPaymentPortalView extends StatelessWidget {
                       children: [
                         const Text(
                           'Popular Services:',
-                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.ink),
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.ink,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Container(
@@ -76,20 +97,18 @@ class IrsPaymentPortalView extends StatelessWidget {
                           child: Column(
                             children: [
                               for (int i = 0; i < services.length; i++) ...[
-                                InkWell(
-                                  onTap: () => controller.triggerAction('IRS Portal', 'Opening ${services[i]}...'),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(services[i], style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.ink)),
-                                        const Icon(Icons.chevron_right, size: 18, color: AppColors.cyan),
-                                      ],
-                                    ),
+                                TaxServiceLinkRow(
+                                  label: services[i].$1,
+                                  onTap: () => controller.openWebsite(
+                                    services[i].$2,
+                                    title: 'IRS Payment Portal',
                                   ),
                                 ),
-                                if (i < services.length - 1) const Divider(height: 1, color: AppColors.border),
+                                if (i < services.length - 1)
+                                  const Divider(
+                                    height: 1,
+                                    color: AppColors.border,
+                                  ),
                               ],
                             ],
                           ),
@@ -102,17 +121,28 @@ class IrsPaymentPortalView extends StatelessWidget {
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: () => controller.triggerAction('IRS Payment Portal', 'Opening www.irs.gov/payments...'),
+                      onPressed: () => controller.openWebsite(
+                        info?.paymentUrl ?? ExternalLinks.irsPayments,
+                        title: 'IRS Payment Portal',
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: AppColors.white,
                         elevation: 0,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
                       ),
                       child: const Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text('Visit IRS Payment Portal', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                          Text(
+                            'Visit IRS Payment Portal',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                           SizedBox(width: 8),
                           Icon(Icons.open_in_new, size: 16),
                         ],
@@ -122,7 +152,10 @@ class IrsPaymentPortalView extends StatelessWidget {
                   const SizedBox(height: 14),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF0F7FB),
                       borderRadius: BorderRadius.circular(14),
@@ -130,7 +163,11 @@ class IrsPaymentPortalView extends StatelessWidget {
                     child: const Text(
                       "You'll be leaving TaxRelief GPT\nto access the official IRS website.",
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 11.5, height: 1.4, color: AppColors.grey),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.4,
+                        color: AppColors.grey,
+                      ),
                     ),
                   ),
                 ],

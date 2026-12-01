@@ -4,11 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/constants/app_colors.dart';
 
 class TaxServiceHeader extends StatelessWidget {
-  const TaxServiceHeader({
-    super.key,
-    required this.title,
-    this.trailing,
-  });
+  const TaxServiceHeader({super.key, required this.title, this.trailing});
 
   final String title;
   final Widget? trailing;
@@ -86,7 +82,10 @@ class TaxServiceActionButtons extends StatelessWidget {
             icon: Icon(primaryIcon, size: 17),
             label: Text(
               primaryLabel,
-              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,

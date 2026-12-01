@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/network/api_exceptions.dart';
 import '../../../core/utils/app_snackbar.dart';
@@ -86,8 +87,73 @@ mixin TaxServicesDetailsMixin on GetxController {
     }
   }
 
-  void triggerAction(String title, String message) {
-    AppSnackbar.showSuccess(title: title, message: message);
+  Future<void> openWebsite(String value, {String title = 'Website'}) async {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      AppSnackbar.showError(title: title, message: 'No website is available.');
+      return;
+    }
+    final parsed = Uri.tryParse(
+      trimmed.contains('://') ? trimmed : 'https://$trimmed',
+    );
+    if (parsed == null ||
+        !const ['http', 'https'].contains(parsed.scheme.toLowerCase()) ||
+        parsed.host.isEmpty) {
+      AppSnackbar.showError(title: title, message: 'Website URL is invalid.');
+      return;
+    }
+    try {
+      final opened = await launchUrl(
+        parsed,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened) {
+        AppSnackbar.showError(title: title, message: 'Could not open website.');
+      }
+    } on Exception catch (error) {
+      AppSnackbar.showError(title: title, message: error.toString());
+    }
+  }
+
+  Future<void> callPhone(String value, {String title = 'Phone'}) async {
+    final number = value.trim();
+    final normalized = number.replaceAll(RegExp(r'[^0-9+*#]'), '');
+    if (normalized.isEmpty) {
+      AppSnackbar.showError(
+        title: title,
+        message: 'No phone number is available.',
+      );
+      return;
+    }
+    try {
+      final opened = await launchUrl(
+        Uri(scheme: 'tel', path: normalized),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened) {
+        AppSnackbar.showError(
+          title: title,
+          message: 'Could not open phone app.',
+        );
+      }
+    } on Exception catch (error) {
+      AppSnackbar.showError(title: title, message: error.toString());
+    }
+  }
+
+  Future<void> openDirections(String address) async {
+    if (address.trim().isEmpty) {
+      AppSnackbar.showError(
+        title: 'IRS Offices',
+        message: 'Office address is not available.',
+      );
+      return;
+    }
+    final uri = Uri.https('www.google.com', '/maps/search/', {
+      'api': '1',
+      'query': address,
+    });
+    await openWebsite(uri.toString(), title: 'IRS Offices');
   }
 
   Map<String, dynamic> _map(dynamic value) =>

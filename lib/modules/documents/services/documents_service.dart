@@ -81,6 +81,9 @@ class DocumentsService {
   Future<ApiResponse> getFileUrl(String id) =>
       apiClient.get(ApiEndpoints.documentUrl(id));
 
+  Future<Uint8List> downloadFile(String url) =>
+      apiClient.getBytes(url);
+
   Future<ApiResponse> deleteDocument(String id) =>
       apiClient.delete(ApiEndpoints.document(id));
 }

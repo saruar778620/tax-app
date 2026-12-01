@@ -83,7 +83,13 @@ class FaxDetailsView extends StatelessWidget {
                         child: SizedBox(
                           height: 48,
                           child: OutlinedButton.icon(
-                            onPressed: () => Get.toNamed(AppRoutes.previewEdit),
+                            onPressed: () => Get.toNamed(
+                              AppRoutes.previewEdit,
+                              arguments: {
+                                'documentId': item.documentId,
+                                'documentName': item.title,
+                              },
+                            ),
                             icon: const Icon(Icons.visibility_outlined, size: 17),
                             label: const Text('View Document', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                             style: OutlinedButton.styleFrom(

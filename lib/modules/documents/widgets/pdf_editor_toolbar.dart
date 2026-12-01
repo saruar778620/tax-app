@@ -5,7 +5,9 @@ import '../../../core/constants/app_colors.dart';
 class PdfEditorToolbar extends StatelessWidget {
   const PdfEditorToolbar({
     super.key,
+    required this.isEnabled,
     required this.isHighlighting,
+    required this.isTextEditing,
     required this.canUndo,
     required this.onText,
     required this.onHighlight,
@@ -14,7 +16,9 @@ class PdfEditorToolbar extends StatelessWidget {
     required this.onShare,
   });
 
+  final bool isEnabled;
   final bool isHighlighting;
+  final bool isTextEditing;
   final bool canUndo;
   final VoidCallback onText;
   final VoidCallback onHighlight;
@@ -34,16 +38,23 @@ class PdfEditorToolbar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _tool(Icons.text_fields, 'Text', onText),
+          _tool(
+            Icons.text_fields,
+            'Text',
+            onText,
+            active: isTextEditing,
+            enabled: isEnabled,
+          ),
           _tool(
             Icons.highlight,
             'Highlight',
             onHighlight,
             active: isHighlighting,
+            enabled: isEnabled,
           ),
-          _tool(Icons.draw_outlined, 'Sign', onSign),
-          _tool(Icons.undo, 'Undo', onUndo, enabled: canUndo),
-          _tool(Icons.share_outlined, 'Share', onShare),
+          _tool(Icons.draw_outlined, 'Sign', onSign, enabled: isEnabled),
+          _tool(Icons.undo, 'Undo', onUndo, enabled: isEnabled && canUndo),
+          _tool(Icons.share_outlined, 'Share', onShare, enabled: isEnabled),
         ],
       ),
     );

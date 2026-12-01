@@ -48,7 +48,13 @@ class FaxHistoryItem {
       pages: _toInt(json['pages'] ?? json['pageCount']),
       confirmationId:
           (json['confirmationId'] ?? json['providerRef'] ?? '').toString(),
-      documentId: (json['documentId'] ?? documentMap['id'] ?? '').toString(),
+      documentId: (json['documentId'] ??
+              json['document_id'] ??
+              documentMap['id'] ??
+              documentMap['_id'] ??
+              documentMap['documentId'] ??
+              '')
+          .toString(),
       note: (json['note'] ?? '').toString(),
     );
   }

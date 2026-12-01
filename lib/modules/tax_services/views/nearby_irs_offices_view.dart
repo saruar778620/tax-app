@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../controllers/tax_services_controller.dart';
-import '../models/tax_services_models.dart';
+import '../widgets/full_screen_irs_office_map_view.dart';
+import '../widgets/irs_office_map.dart';
+import '../widgets/irs_office_result_card.dart';
 
 class NearbyIrsOfficesView extends StatelessWidget {
   const NearbyIrsOfficesView({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final mapHeight = (MediaQuery.sizeOf(context).height * 0.34)
+        .clamp(230.0, 320.0)
+        .toDouble();
     return GetBuilder<TaxServicesController>(
       builder: (controller) {
         return Scaffold(
@@ -18,36 +22,52 @@ class NearbyIrsOfficesView extends StatelessWidget {
           body: SafeArea(
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Get.back(),
-                        icon: const Icon(Icons.chevron_left),
-                      ),
-                      const Expanded(
-                        child: Text(
-                          'IRS Offices',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 48),
-                    ],
+                _header(controller),
+                SizedBox(
+                  height: mapHeight,
+                  width: double.infinity,
+                  child: IrsOfficeMap(
+                    offices: controller.nearbyOffices,
+                    onOfficeTap: controller.openOfficeDetails,
                   ),
                 ),
-                SizedBox(
-                  height: 250,
-                  width: double.infinity,
-                  child: Image.asset(AppAssets.irsMap, fit: BoxFit.cover),
-                ),
-                Expanded(child: _buildContent(controller)),
+                Expanded(child: _buildResults(controller)),
               ],
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              child: SizedBox(
+                height: 44,
+                child: ElevatedButton.icon(
+                  onPressed: controller.nearbyOffices.isEmpty
+                      ? null
+                      : () => Get.to(
+                          () => FullScreenIrsOfficeMapView(
+                            offices: controller.nearbyOffices,
+                            onOfficeTap: controller.openOfficeDetails,
+                          ),
+                        ),
+                  icon: const Icon(Icons.map_outlined, size: 18),
+                  label: const Text('View on Map'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFDFF5F6),
+                    foregroundColor: const Color(0xFF087C80),
+                    disabledBackgroundColor: const Color(0xFFEAF2F2),
+                    disabledForegroundColor: AppColors.grey,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         );
@@ -55,7 +75,36 @@ class NearbyIrsOfficesView extends StatelessWidget {
     );
   }
 
-  Widget _buildContent(TaxServicesController controller) {
+  Widget _header(TaxServicesController controller) {
+    return SizedBox(
+      height: 54,
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: Get.back,
+            icon: const Icon(Icons.chevron_left, color: AppColors.ink),
+          ),
+          const Expanded(
+            child: Text(
+              'Nearby IRS Offices',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: controller.shareNearbyOffices,
+            icon: const Icon(Icons.share_outlined, color: AppColors.ink),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResults(TaxServicesController controller) {
     final offices = controller.nearbyOffices;
     if (controller.isLoadingOffices && offices.isEmpty) {
       return const Center(child: CircularProgressIndicator());
@@ -84,109 +133,34 @@ class NearbyIrsOfficesView extends StatelessWidget {
     if (offices.isEmpty) {
       return const Center(
         child: Text(
-          'No IRS offices found for this state.',
+          'No IRS offices found near your location in this state.',
+          textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.grey),
         ),
       );
     }
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       children: [
-        Text(
-          '${offices.length} IRS offices',
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: AppColors.ink,
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(
+            '${offices.length} IRS Offices in ${controller.selectedOfficeState}',
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
           ),
         ),
-        const SizedBox(height: 12),
         for (final office in offices) ...[
-          _officeCard(office, () => controller.openOfficeDetails(office)),
-          const SizedBox(height: 10),
+          IrsOfficeResultCard(
+            office: office,
+            onTap: () => controller.openOfficeDetails(office),
+          ),
+          const SizedBox(height: 8),
         ],
       ],
-    );
-  }
-
-  Widget _officeCard(IrsOfficeModel office, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: office.imageUrl.isEmpty
-                  ? Image.asset(
-                      office.imageAsset,
-                      width: 76,
-                      height: 68,
-                      fit: BoxFit.cover,
-                    )
-                  : Image.network(
-                      office.imageUrl,
-                      width: 76,
-                      height: 68,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Image.asset(
-                        office.imageAsset,
-                        width: 76,
-                        height: 68,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    office.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    office.address,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: AppColors.grey,
-                    ),
-                  ),
-                  if (office.distance.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      office.distance,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.cyan,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: AppColors.grey, size: 20),
-          ],
-        ),
-      ),
     );
   }
 }

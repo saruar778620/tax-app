@@ -16,12 +16,16 @@ class IrsContactView extends StatelessWidget {
       builder: (controller) {
         final info = controller.irsInfo;
         return Scaffold(
-          body: Stack(
-            children: [
-              Positioned.fill(
-                child: Image.asset(AppAssets.homepageBg, fit: BoxFit.cover),
+          backgroundColor: Colors.transparent,
+          body: SizedBox.expand(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                image: DecorationImage(
+                  image: AssetImage(AppAssets.homepageBg),
+                  fit: BoxFit.cover,
+                ),
               ),
-              SafeArea(
+              child: SafeArea(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
                   child: Column(
@@ -70,13 +74,14 @@ class IrsContactView extends StatelessWidget {
                         TaxServiceActionButtons(
                           primaryLabel: 'IRS Help Lines',
                           primaryIcon: Icons.phone_outlined,
-                          onPrimaryTap: () => Get.toNamed(AppRoutes.irsHelplines),
+                          onPrimaryTap: () =>
+                              Get.toNamed(AppRoutes.irsHelplines),
                           secondaryLabel: 'Visit Official Website',
                           secondaryIcon: Icons.language,
                           showExternalIcon: true,
-                          onSecondaryTap: () => controller.triggerAction(
-                            'IRS Website',
-                            'Opening ${info?.website ?? 'www.irs.gov'}...',
+                          onSecondaryTap: () => controller.openWebsite(
+                            info?.website ?? 'www.irs.gov',
+                            title: 'IRS Website',
                           ),
                         ),
                         const SizedBox(height: 24),
@@ -128,7 +133,7 @@ class IrsContactView extends StatelessWidget {
                   ),
                 ),
               ),
-            ],
+            ),
           ),
         );
       },

@@ -3,8 +3,10 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/external_links.dart';
 import '../controllers/tax_services_controller.dart';
 import '../models/tax_services_models.dart';
+import '../widgets/tax_service_interaction_widgets.dart';
 import '../widgets/tax_services_widgets.dart';
 
 class IrsOfficeDetailsView extends StatelessWidget {
@@ -16,12 +18,7 @@ class IrsOfficeDetailsView extends StatelessWidget {
     final office = Get.arguments is IrsOfficeModel
         ? Get.arguments as IrsOfficeModel
         : controller.nearbyOffices.first;
-    const services = [
-      'Tax return assistance',
-      'Payment help',
-      'Account services',
-      'And more...',
-    ];
+    final services = office.services;
 
     return Scaffold(
       backgroundColor: AppColors.white,
@@ -34,7 +31,10 @@ class IrsOfficeDetailsView extends StatelessWidget {
                 SizedBox(
                   height: 270,
                   width: double.infinity,
-                  child: Image.asset(AppAssets.irsOfficeHero, fit: BoxFit.cover),
+                  child: Image.asset(
+                    AppAssets.irsOfficeHero,
+                    fit: BoxFit.cover,
+                  ),
                 ),
                 Positioned.fill(
                   child: DecoratedBox(
@@ -63,7 +63,10 @@ class IrsOfficeDetailsView extends StatelessWidget {
                         color: Colors.black.withValues(alpha: 0.35),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.chevron_left, color: AppColors.white),
+                      child: const Icon(
+                        Icons.chevron_left,
+                        color: AppColors.white,
+                      ),
                     ),
                   ),
                 ),
@@ -73,7 +76,11 @@ class IrsOfficeDetailsView extends StatelessWidget {
                   bottom: 24,
                   child: Text(
                     office.name,
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.white),
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.white,
+                    ),
                   ),
                 ),
               ],
@@ -83,27 +90,75 @@ class IrsOfficeDetailsView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(office.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                  Text(
+                    office.name,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
                   const SizedBox(height: 16),
-                  _detailRow(Icons.location_on_outlined, office.address),
+                  TaxServiceInfoRow(
+                    icon: Icons.location_on_outlined,
+                    text: office.address,
+                    onTap: () => controller.openDirections(office.address),
+                  ),
                   const SizedBox(height: 12),
-                  _detailRow(Icons.phone_outlined, office.phone),
+                  TaxServiceInfoRow(
+                    icon: Icons.phone_outlined,
+                    text: office.phone,
+                    onTap: office.phone.isEmpty
+                        ? null
+                        : () => controller.callPhone(
+                            office.phone,
+                            title: 'IRS Office',
+                          ),
+                  ),
                   const SizedBox(height: 12),
-                  _detailRow(Icons.access_time, office.hours),
+                  TaxServiceInfoRow(
+                    icon: Icons.access_time,
+                    text: office.hours,
+                  ),
                   const SizedBox(height: 22),
-                  const Text('Available Services', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                  const Text(
+                    'Available Services',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
                   const SizedBox(height: 12),
+                  if (services.isEmpty)
+                    const Text(
+                      'Contact the office for available services.',
+                      style: TextStyle(fontSize: 13, color: AppColors.grey),
+                    ),
                   for (final s in services) ...[
                     Row(
                       children: [
                         Container(
                           width: 20,
                           height: 20,
-                          decoration: const BoxDecoration(color: Color(0xFFE6F6FA), shape: BoxShape.circle),
-                          child: const Icon(Icons.check, size: 13, color: AppColors.cyan),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFE6F6FA),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.check,
+                            size: 13,
+                            color: AppColors.cyan,
+                          ),
                         ),
                         const SizedBox(width: 10),
-                        Text(s, style: const TextStyle(fontSize: 13.5, color: AppColors.grey)),
+                        Text(
+                          s,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            color: AppColors.grey,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -112,11 +167,17 @@ class IrsOfficeDetailsView extends StatelessWidget {
                   TaxServiceActionButtons(
                     primaryLabel: 'Contact IRS',
                     primaryIcon: Icons.phone_outlined,
-                    onPrimaryTap: () => controller.triggerAction('Calling IRS', 'Dialing ${office.phone}...'),
+                    onPrimaryTap: () =>
+                        controller.callPhone(office.phone, title: 'IRS Office'),
                     secondaryLabel: 'Visit Official Website',
                     secondaryIcon: Icons.language,
                     showExternalIcon: true,
-                    onSecondaryTap: () => controller.triggerAction('IRS Website', 'Opening www.irs.gov...'),
+                    onSecondaryTap: () => controller.openWebsite(
+                      office.website.isNotEmpty
+                          ? office.website
+                          : controller.irsInfo?.website ?? ExternalLinks.irs,
+                      title: 'IRS Website',
+                    ),
                   ),
                 ],
               ),
@@ -124,17 +185,6 @@ class IrsOfficeDetailsView extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _detailRow(IconData icon, String text) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18, color: AppColors.cyan),
-        const SizedBox(width: 12),
-        Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5, color: AppColors.ink))),
-      ],
     );
   }
 }

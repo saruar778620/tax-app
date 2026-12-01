@@ -61,6 +61,22 @@ class ApiClient {
     return _request(() => _dio.delete(path, data: body));
   }
 
+  Future<Uint8List> getBytes(String url) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        url,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final bytes = response.data;
+      if (bytes == null || bytes.isEmpty) {
+        throw const ApiException(message: 'The PDF file is empty.');
+      }
+      return Uint8List.fromList(bytes);
+    } on DioException catch (error) {
+      throw ApiException.fromDioError(error);
+    }
+  }
+
   Future<ApiResponse> upload(
     String path, {
     required FormData formData,

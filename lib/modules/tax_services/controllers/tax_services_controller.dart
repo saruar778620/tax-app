@@ -4,16 +4,21 @@ import 'package:get/get.dart';
 
 import '../../../core/network/api_exceptions.dart';
 import '../mixins/tax_services_details_mixin.dart';
+import '../mixins/tax_services_office_search_mixin.dart';
+import '../models/irs_info_model.dart';
 import '../models/tax_services_models.dart';
 import '../services/tax_services_service.dart';
 
 class TaxServicesController extends GetxController
-    with TaxServicesDetailsMixin {
+    with TaxServicesDetailsMixin, TaxServicesOfficeSearchMixin {
   final TaxServicesService _service = Get.find<TaxServicesService>();
+  @override
   final List<StateAgencyModel> states = [];
+  @override
   final List<IrsOfficeModel> nearbyOffices = [];
 
   String stateSearchQuery = '';
+  @override
   String selectedOfficeState = '';
   IrsInfoModel? irsInfo;
   @override
@@ -97,17 +102,19 @@ class TaxServicesController extends GetxController
       final rawStates = data is List
           ? data
           : data is Map
-              ? data['states'] ?? data['items'] ?? const []
-              : const [];
+          ? data['states'] ?? data['items'] ?? const []
+          : const [];
       if (request != _stateRequest) return;
       states
         ..clear()
-        ..addAll(rawStates is List
-            ? rawStates
-                .whereType<Map<String, dynamic>>()
-                .map(StateAgencyModel.fromJson)
-                .toList()
-            : []);
+        ..addAll(
+          rawStates is List
+              ? rawStates
+                    .whereType<Map<String, dynamic>>()
+                    .map(StateAgencyModel.fromJson)
+                    .toList()
+              : [],
+        );
       if (selectedOfficeState.isEmpty && states.isNotEmpty) {
         selectedOfficeState = states.first.name;
       }
@@ -138,52 +145,6 @@ class TaxServicesController extends GetxController
   void setSelectedOfficeState(String value) {
     selectedOfficeState = value;
     update();
-  }
-
-  @override
-  Future<void> fetchNearbyOffices() async {
-    if (isLoadingOffices) return;
-    isLoadingOffices = true;
-    officesError = null;
-    update();
-    try {
-      String? stateCode;
-      for (final state in states) {
-        if (state.name == selectedOfficeState) {
-          stateCode = state.abbr;
-          break;
-        }
-      }
-      final response = await _service.getOffices(state: stateCode);
-      if (!response.success) {
-        throw ApiException(
-          message: response.message.isEmpty
-              ? 'Could not load IRS offices.'
-              : response.message,
-        );
-      }
-      final data = response.data;
-      final rawOffices = data is List
-          ? data
-          : data is Map
-              ? data['offices'] ?? data['items'] ?? const []
-              : const [];
-      nearbyOffices
-        ..clear()
-        ..addAll(rawOffices is List
-            ? rawOffices
-                .whereType<Map<String, dynamic>>()
-                .map(IrsOfficeModel.fromJson)
-                .toList()
-            : []);
-    } on ApiException catch (error) {
-      officesError = error.message;
-    } catch (_) {
-      officesError = 'Could not load IRS offices. Please try again.';
-    } finally {
-      isLoadingOffices = false;
-      update();
-    }
   }
 
   @override

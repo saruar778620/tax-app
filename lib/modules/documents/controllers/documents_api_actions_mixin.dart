@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/network/api_exceptions.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../routes/app_routes.dart';
 import '../models/document_category_model.dart';
 import '../models/document_item_model.dart';
 import '../services/documents_service.dart';
@@ -22,21 +22,17 @@ mixin DocumentsApiActionsMixin on GetxController {
   List<DocumentCategoryModel> get availableCategories;
 
   Future<void> openDocument(DocumentItemModel document) async {
-    try {
-      await service.getDocument(document.id);
-      final response = await service.getFileUrl(document.id);
-      final data = _map(response.data);
-      final url = (data['url'] ?? _map(data['file'])['url'])?.toString();
-      if (url == null ||
-          !await launchUrl(
-            Uri.parse(url),
-            mode: LaunchMode.externalApplication,
-          )) {
-        _showError('Could not open this document.');
-      }
-    } catch (error) {
-      _showError(_message(error));
+    if (document.id.isEmpty) {
+      _showError('Document ID was not returned by the server.');
+      return;
     }
+    Get.toNamed(
+      AppRoutes.pdfEditor,
+      arguments: {
+        'documentId': document.id,
+        'documentName': document.title,
+      },
+    );
   }
 
   void confirmDelete(DocumentItemModel document) {
@@ -164,9 +160,6 @@ mixin DocumentsApiActionsMixin on GetxController {
       _showError(_message(error));
     }
   }
-
-  Map<String, dynamic> _map(dynamic value) =>
-      value is Map ? Map<String, dynamic>.from(value) : {};
 
   String _message(Object error) =>
       error is ApiException ? error.message : error.toString();

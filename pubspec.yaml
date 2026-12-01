@@ -18,6 +18,7 @@ dependencies:
   url_launcher: ^6.3.3
   cross_file: ^0.3.5+2
   share_plus: ^13.3.1
+  share_plus_platform_interface: ^7.2.0
   syncfusion_flutter_pdf: ^35.2.13
   syncfusion_flutter_pdfviewer: ^35.2.13
 
@@ -26,6 +27,8 @@ dependencies:
 
   # Encrypted token storage (Keystore on Android, Keychain on iOS)
   flutter_secure_storage: ^10.3.4
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 
 dev_dependencies:
   flutter_test:

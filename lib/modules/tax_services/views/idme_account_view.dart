@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/external_links.dart';
 import '../controllers/tax_services_controller.dart';
 import '../widgets/tax_services_widgets.dart';
 
@@ -68,9 +69,10 @@ class IdmeAccountView extends StatelessWidget {
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: () => controller.triggerAction(
-                        'ID.me',
-                        'Opening Create ID.me Account...',
+                      onPressed: () => controller.openWebsite(
+                        controller.irsInfo?.idmeCreateUrl ??
+                            ExternalLinks.idmeCreate,
+                        title: 'ID.me',
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
@@ -94,9 +96,10 @@ class IdmeAccountView extends StatelessWidget {
                     width: double.infinity,
                     height: 50,
                     child: OutlinedButton(
-                      onPressed: () => controller.triggerAction(
-                        'ID.me',
-                        'Opening Sign In to ID.me...',
+                      onPressed: () => controller.openWebsite(
+                        controller.irsInfo?.idmeSignInUrl ??
+                            ExternalLinks.idmeSignIn,
+                        title: 'ID.me',
                       ),
                       style: OutlinedButton.styleFrom(
                         backgroundColor: AppColors.white,
@@ -124,9 +127,9 @@ class IdmeAccountView extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
                   InkWell(
-                    onTap: () => controller.triggerAction(
-                      'ID.me',
-                      'Opening ID.me Help & Info...',
+                    onTap: () => controller.openWebsite(
+                      controller.irsInfo?.idmeHelpUrl ?? ExternalLinks.idmeHelp,
+                      title: 'ID.me Help',
                     ),
                     child: const Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),

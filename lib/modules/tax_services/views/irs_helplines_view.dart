@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../controllers/tax_services_controller.dart';
-import '../models/tax_services_models.dart';
+import '../models/irs_info_model.dart';
 import '../widgets/tax_services_widgets.dart';
 
 class IrsHelplinesView extends StatelessWidget {
@@ -15,8 +15,7 @@ class IrsHelplinesView extends StatelessWidget {
     return GetBuilder<TaxServicesController>(
       builder: (controller) {
         final info = controller.irsInfo;
-        final helplines = info?.helplines ??
-            const <IrsHelplineModel>[];
+        final helplines = info?.helplines ?? const <IrsHelplineModel>[];
         return Scaffold(
           body: Stack(
             children: [
@@ -48,22 +47,22 @@ class IrsHelplinesView extends StatelessWidget {
                               phone: info.phone,
                               hours: info.hours,
                             ),
-                          ])
+                          ], controller.callPhone)
                         else
-                          _helplineCard(helplines),
+                          _helplineCard(helplines, controller.callPhone),
                         const SizedBox(height: 20),
                         TaxServiceActionButtons(
                           primaryLabel: 'Call IRS',
                           primaryIcon: Icons.phone_outlined,
-                          onPrimaryTap: () => controller.triggerAction(
-                            'Calling IRS',
-                            'Dialing ${info?.phone ?? ''}...',
+                          onPrimaryTap: () => controller.callPhone(
+                            info?.phone ?? '',
+                            title: 'IRS',
                           ),
                           secondaryLabel: 'Visit IRS.gov',
                           secondaryIcon: Icons.language,
-                          onSecondaryTap: () => controller.triggerAction(
-                            'IRS.gov',
-                            'Opening ${info?.website ?? 'www.irs.gov'}...',
+                          onSecondaryTap: () => controller.openWebsite(
+                            info?.website ?? 'www.irs.gov',
+                            title: 'IRS Website',
                           ),
                         ),
                       ],
@@ -99,7 +98,10 @@ class IrsHelplinesView extends StatelessWidget {
     );
   }
 
-  Widget _helplineCard(List<IrsHelplineModel> helplines) {
+  Widget _helplineCard(
+    List<IrsHelplineModel> helplines,
+    Future<void> Function(String, {String title}) onCall,
+  ) {
     if (helplines.isEmpty) {
       return const Text(
         'No IRS contact numbers are available.',
@@ -115,41 +117,46 @@ class IrsHelplinesView extends StatelessWidget {
       child: Column(
         children: [
           for (int i = 0; i < helplines.length; i++) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          helplines[i].title,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.grey,
+            InkWell(
+              onTap: helplines[i].phone.isEmpty
+                  ? null
+                  : () => onCall(helplines[i].phone, title: helplines[i].title),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            helplines[i].title,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.grey,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          helplines[i].phone,
-                          style: const TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.ink,
+                          const SizedBox(height: 3),
+                          Text(
+                            helplines[i].phone,
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.ink,
+                            ),
                           ),
-                        ),
-                        Text(
-                          helplines[i].hours,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            color: AppColors.lightGrey,
+                          Text(
+                            helplines[i].hours,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: AppColors.lightGrey,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             if (i < helplines.length - 1)

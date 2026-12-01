@@ -41,11 +41,8 @@ class FindIrsOfficesView extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        'Choose a state to view available IRS offices.',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.grey,
-                        ),
+                        'Choose a state to see IRS offices and locations in that area.',
+                        style: TextStyle(fontSize: 12.5, color: AppColors.grey),
                       ),
                       const SizedBox(height: 18),
                       TextField(
@@ -102,8 +99,9 @@ class FindIrsOfficesView extends StatelessWidget {
                           style: const TextStyle(color: AppColors.error),
                         ),
                         TextButton(
-                          onPressed: () =>
-                              controller.fetchStates(controller.stateSearchQuery),
+                          onPressed: () => controller.fetchStates(
+                            controller.stateSearchQuery,
+                          ),
                           child: const Text('Retry'),
                         ),
                       ],
@@ -112,8 +110,8 @@ class FindIrsOfficesView extends StatelessWidget {
                         width: double.infinity,
                         height: 50,
                         child: ElevatedButton(
-                          onPressed: controller.isLoadingOffices ||
-                                  selected == null
+                          onPressed:
+                              controller.isLoadingOffices || selected == null
                               ? null
                               : controller.openNearbyOffices,
                           style: ElevatedButton.styleFrom(

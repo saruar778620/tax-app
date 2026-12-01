@@ -14,11 +14,31 @@ class DocumentItemModel {
   final bool isIrsForm;
 
   factory DocumentItemModel.fromJson(Map<String, dynamic> json) {
-    final created = json['createdAt'] ?? json['created_at'] ?? json['updatedAt'];
-    final categoryValue = json['category'];
+    final document = json['document'] is Map
+        ? Map<String, dynamic>.from(json['document'] as Map)
+        : json['file'] is Map
+            ? Map<String, dynamic>.from(json['file'] as Map)
+            : json;
+    final created = document['createdAt'] ??
+        document['created_at'] ??
+        document['updatedAt'] ??
+        json['createdAt'] ??
+        json['created_at'];
+    final categoryValue = document['category'] ?? json['category'];
     return DocumentItemModel(
-      id: (json['id'] ?? json['_id'] ?? '').toString(),
-      title: (json['name'] ?? json['filename'] ?? json['originalName'] ?? 'Document')
+      id: (document['id'] ??
+              document['_id'] ??
+              document['documentId'] ??
+              json['id'] ??
+              json['_id'] ??
+              '')
+          .toString(),
+      title: (document['name'] ??
+              document['filename'] ??
+              document['originalName'] ??
+              json['name'] ??
+              json['filename'] ??
+              'Document')
           .toString(),
       timestamp: created?.toString() ?? '',
       category: (categoryValue is Map
